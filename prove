@@ -10,7 +10,7 @@ if [ ! -f "$tools/aeneas/.done-$AENEAS_COMMIT" ] || [ ! -x "$tools/elan/bin/lake
   echo "The proof tools aren't here. Run tools/setup.sh first." >&2
   exit 1
 fi
-export RUSTUP_HOME=$tools/rustup ELAN_HOME=$tools/elan XDG_CACHE_HOME=$tools/cache
+export RUSTUP_HOME=$tools/rustup ELAN_HOME=$tools/elan CHARON_CACHE_DIR=$tools/cache
 export PATH=$ELAN_HOME/bin:${CARGO_HOME:-$HOME/.cargo}/bin:$PATH
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
