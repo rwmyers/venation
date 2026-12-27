@@ -10,11 +10,19 @@ const DEEPEST: usize = 10_000;
 /// Enough for `DEEPEST` levels, even in a debug build.
 const STACK: usize = 512 << 20;
 
-/// Parses a file and runs `then` on it. Both need a big stack, because they call themselves for
-/// each level.
+/// Parses a file strictly, and runs `then` on it.
 pub fn with_parsed<T: Send>(
     text: &[u8],
     then: impl FnOnce(&Value) -> Result<T, String> + Send,
+) -> Result<T, String> {
+    deep(text, |text| then(&parse(text)?))
+}
+
+/// Runs `read` with a big stack, unless the text is nested too deep even for that. It's for
+/// code that calls itself for each level.
+pub fn deep<T: Send>(
+    text: &[u8],
+    read: impl FnOnce(&[u8]) -> Result<T, String> + Send,
 ) -> Result<T, String> {
     if depth(text) > DEEPEST {
         return Err(format!("it's nested more than {DEEPEST} levels deep"));
@@ -22,11 +30,20 @@ pub fn with_parsed<T: Send>(
     std::thread::scope(|scope| {
         std::thread::Builder::new()
             .stack_size(STACK)
-            .spawn_scoped(scope, || then(&parse(text)?))
+            .spawn_scoped(scope, || read(text))
             .map_err(|error| format!("there's no memory to read it: {error}"))?
             .join()
             .unwrap_or_else(|panic| std::panic::resume_unwind(panic))
     })
+}
+
+/// Parses into types that have no limit on depth. Call it from `deep`.
+pub fn typed<T: serde::de::DeserializeOwned>(text: &[u8]) -> Result<T, String> {
+    let mut json = serde_json::Deserializer::from_slice(text);
+    json.disable_recursion_limit();
+    let value = T::deserialize(&mut json).map_err(|error| error.to_string())?;
+    json.end().map_err(|error| error.to_string())?;
+    Ok(value)
 }
 
 fn parse(text: &[u8]) -> Result<Value, String> {

@@ -2,11 +2,14 @@ use std::process::ExitCode;
 use venation::check::{check, code, meaning};
 
 const USAGE: &str = "usage: venation check GRAPH.json...
+       venation link FACTS.json
 
-Checks that graph files follow FORMAT.md. For each one it prints ok, or the first rule that's
+check: checks that graph files follow FORMAT.md. For each one it prints ok, or the first rule that's
 broken and where.
 
-Exits with 0 if all are ok, 1 if one breaks a rule, 2 if one can't be read.";
+Exits with 0 if all are ok, 1 if one breaks a rule, 2 if one can't be read.
+
+link: makes a graph from the facts that a scanner saved, and prints it.";
 
 fn main() -> ExitCode {
     let args: Vec<_> = std::env::args_os().skip(1).collect();
@@ -18,8 +21,23 @@ fn main() -> ExitCode {
         Some((command, files)) if command == "check" && !files.is_empty() => {
             files.iter().map(check_one).max().unwrap_or(0).into()
         }
+        Some((command, [path])) if command == "link" => link(path),
         _ => {
             eprintln!("{USAGE}");
+            2.into()
+        }
+    }
+}
+
+fn link(path: &std::ffi::OsString) -> ExitCode {
+    let text = std::fs::read(path).map_err(|error| error.to_string());
+    match text.and_then(|text| venation::link_facts(&text)) {
+        Ok(graph) => {
+            print!("{graph}");
+            ExitCode::SUCCESS
+        }
+        Err(why) => {
+            eprintln!("{}: can't be linked: {why}", path.to_string_lossy());
             2.into()
         }
     }
