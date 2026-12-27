@@ -1,0 +1,11 @@
+[package]
+name = "venation"
+version = "0.1.0"
+edition = "2021"
+description = "A graph of a codebase: what's in it, and how it connects"
+publish = false
+
+[dependencies]
+venation-core = { path = "../core" }
+serde = "1"
+serde_json = { version = "1", features = ["unbounded_depth"] }

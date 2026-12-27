@@ -4,6 +4,7 @@
 /// The number of an item or a file.
 pub type Id = u32;
 
+#[derive(Clone, Copy)]
 pub enum Kind {
     Class,
     Field,
@@ -11,12 +12,14 @@ pub enum Kind {
     Function,
 }
 
+#[derive(Clone, Copy)]
 pub enum Certainty {
     Certain,
     Guessed,
     Unknown,
 }
 
+#[derive(Clone, Copy)]
 pub enum LinkKind {
     Inherits,
     Implements,
