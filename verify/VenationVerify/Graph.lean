@@ -2,7 +2,7 @@ import Venation.Theorems
 import VenationVerify.Rust
 
 /-!
-# The Rust in `core/` does what the model in `lean/` says
+# `core/src/graph.rs` does what `lean/Venation/Graph.lean` says
 
 `Rust.lean` is made by Aeneas from `core/src/`. A statement `f x ⦃ r => P ⦄` says that `f x`
 finishes, doesn't crash, and gives an `r` for which `P` holds.

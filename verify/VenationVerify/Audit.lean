@@ -1,5 +1,6 @@
 import Audit
-import VenationVerify.Proofs
+import VenationVerify.Graph
+import VenationVerify.Calls
 
 /-! Fails the build if a proof here rests on more than Lean's three standard axioms. -/
 

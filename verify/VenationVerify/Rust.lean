@@ -20,6 +20,658 @@ set_option maxRecDepth 2048
 
 namespace VenationCore
 
+/-- [venation_core::calls::Class]
+    Source: 'src/calls.rs', lines 7:0-10:1
+    Visibility: public -/
+structure calls.Class where
+  bases : alloc.vec.Vec Std.Usize
+
+/-- [venation_core::calls::Function]
+    Source: 'src/calls.rs', lines 13:0-23:1
+    Visibility: public -/
+structure calls.Function where
+  owner : Option Std.Usize
+  «name» : Std.Usize
+  params : Std.Usize
+  suffix : Std.Usize
+  is_virtual : Bool
+  is_static : Bool
+
+/-- [venation_core::calls::Program]
+    Source: 'src/calls.rs', lines 25:0-30:1
+    Visibility: public -/
+structure calls.Program where
+  classes : alloc.vec.Vec calls.Class
+  functions : alloc.vec.Vec calls.Function
+  overriding_makes_virtual : Bool
+
+/-- [venation_core::calls::Found]
+    Source: 'src/calls.rs', lines 33:0-42:1
+    Visibility: public -/
+structure calls.Found where
+  functions : alloc.vec.Vec Std.Usize
+  receivers : alloc.vec.Vec Std.Usize
+  exact : Bool
+  by_ending : Bool
+
+/-- [venation_core::calls::Reason]
+    Source: 'src/calls.rs', lines 46:0-51:1
+    Visibility: public -/
+@[discriminant isize]
+inductive calls.Reason where
+| Virtual : calls.Reason
+| Several : calls.Reason
+| Ending : calls.Reason
+| Generic : calls.Reason
+
+/-- [venation_core::calls::{impl core::clone::Clone for venation_core::calls::Reason}::clone]:
+    Source: 'src/calls.rs', lines 45:9-45:14
+    Visibility: public -/
+def calls.Reason.Insts.CoreCloneClone.clone
+  (self : calls.Reason) : Result calls.Reason := do
+  ok self
+
+/-- Trait implementation: [venation_core::calls::{impl core::clone::Clone for venation_core::calls::Reason}]
+    Source: 'src/calls.rs', lines 45:9-45:14 -/
+@[reducible]
+def calls.Reason.Insts.CoreCloneClone : core.clone.Clone calls.Reason := {
+  clone := calls.Reason.Insts.CoreCloneClone.clone
+}
+
+/-- Trait implementation: [venation_core::calls::{impl core::marker::Copy for venation_core::calls::Reason}]
+    Source: 'src/calls.rs', lines 45:16-45:20 -/
+@[reducible]
+def calls.Reason.Insts.CoreMarkerCopy : core.marker.Copy calls.Reason := {
+  cloneInst := calls.Reason.Insts.CoreCloneClone
+}
+
+/-- [venation_core::graph::Certainty]
+    Source: 'src/graph.rs', lines 16:0-20:1
+    Visibility: public -/
+@[discriminant isize]
+inductive graph.Certainty where
+| Certain : graph.Certainty
+| Guessed : graph.Certainty
+| Unknown : graph.Certainty
+
+/-- [venation_core::calls::Answer]
+    Source: 'src/calls.rs', lines 53:0-58:1
+    Visibility: public -/
+structure calls.Answer where
+  targets : alloc.vec.Vec Std.Usize
+  certainty : graph.Certainty
+  reason : Option calls.Reason
+
+/-- [venation_core::calls::contains]: loop 0:
+    Source: 'src/calls.rs', lines 62:4-69:1 -/
+@[rust_loop]
+def calls.contains_loop
+  (list : alloc.vec.Vec Std.Usize) (wanted : Std.Usize) (i : Std.Usize) :
+  Result Bool
+  := do
+  let i1 := alloc.vec.Vec.len list
+  if i < i1
+  then
+    let i2 ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.Usize)
+        list i
+    if i2 = wanted
+    then ok true
+    else let i3 ← i + 1#usize
+         calls.contains_loop list wanted i3
+  else ok false
+partial_fixpoint
+
+/-- [venation_core::calls::contains]:
+    Source: 'src/calls.rs', lines 60:0-69:1 -/
+@[reducible]
+def calls.contains
+  (list : alloc.vec.Vec Std.Usize) (wanted : Std.Usize) : Result Bool := do
+  calls.contains_loop list wanted 0#usize
+
+/-- [venation_core::calls::leads_to]: loop 0:
+    Source: 'src/calls.rs', lines 74:4-87:1 -/
+@[rust_loop]
+def calls.leads_to_loop
+  (bases : alloc.vec.Vec Std.Usize) (top : Std.Usize)
+  (marked : alloc.vec.Vec Bool) (i : Std.Usize) :
+  Result Bool
+  := do
+  let i1 := alloc.vec.Vec.len bases
+  if i < i1
+  then
+    let base ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.Usize)
+        bases i
+    if base = top
+    then ok true
+    else
+      let i2 := alloc.vec.Vec.len marked
+      if base < i2
+      then
+        let b ←
+          alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Bool)
+            marked base
+        if b
+        then ok true
+        else let i3 ← i + 1#usize
+             calls.leads_to_loop bases top marked i3
+      else let i3 ← i + 1#usize
+           calls.leads_to_loop bases top marked i3
+  else ok false
+partial_fixpoint
+
+/-- [venation_core::calls::leads_to]:
+    Source: 'src/calls.rs', lines 72:0-87:1 -/
+@[reducible]
+def calls.leads_to
+  (bases : alloc.vec.Vec Std.Usize) (top : Std.Usize)
+  (marked : alloc.vec.Vec Bool) :
+  Result Bool
+  := do
+  calls.leads_to_loop bases top marked 0#usize
+
+/-- [venation_core::calls::mark_more]: loop 0:
+    Source: 'src/calls.rs', lines 93:4-101:5 -/
+@[rust_loop]
+def calls.mark_more_loop
+  (classes : alloc.vec.Vec calls.Class) (top : Std.Usize)
+  (marked : alloc.vec.Vec Bool) (more : Bool) (i : Std.Usize) :
+  Result (Bool × (alloc.vec.Vec Bool))
+  := do
+  let i1 := alloc.vec.Vec.len classes
+  if i < i1
+  then
+    let i2 := alloc.vec.Vec.len marked
+    if i < i2
+    then
+      let b ←
+        alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Bool) marked
+          i
+      let (marked1, more1) ←
+        if b
+        then ok (marked, more)
+        else
+          do
+          let c ←
+            alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
+              calls.Class) classes i
+          let b1 ← calls.leads_to c.bases top marked
+          if b1
+          then
+            let (_, index_mut_back) ←
+              alloc.vec.Vec.index_mut (core.slice.index.SliceIndexUsizeSlice
+                Bool) marked i
+            let marked2 := index_mut_back true
+            ok (marked2, true)
+          else ok (marked, more)
+      let i3 ← i + 1#usize
+      calls.mark_more_loop classes top marked1 more1 i3
+    else ok (more, marked)
+  else ok (more, marked)
+partial_fixpoint
+
+/-- [venation_core::calls::mark_more]:
+    Source: 'src/calls.rs', lines 90:0-103:1 -/
+@[reducible]
+def calls.mark_more
+  (classes : alloc.vec.Vec calls.Class) (top : Std.Usize)
+  (marked : alloc.vec.Vec Bool) :
+  Result (Bool × (alloc.vec.Vec Bool))
+  := do
+  calls.mark_more_loop classes top marked false 0#usize
+
+/-- [venation_core::calls::none_marked]: loop 0:
+    Source: 'src/calls.rs', lines 108:4-111:5 -/
+@[rust_loop]
+def calls.none_marked_loop
+  (count : Std.Usize) (marked : alloc.vec.Vec Bool) (i : Std.Usize) :
+  Result (alloc.vec.Vec Bool)
+  := do
+  if i < count
+  then
+    let marked1 ← alloc.vec.Vec.push marked false
+    let i1 ← i + 1#usize
+    calls.none_marked_loop count marked1 i1
+  else ok marked
+partial_fixpoint
+
+/-- [venation_core::calls::none_marked]:
+    Source: 'src/calls.rs', lines 105:0-113:1 -/
+@[reducible]
+def calls.none_marked (count : Std.Usize) : Result (alloc.vec.Vec Bool) := do
+  calls.none_marked_loop count (alloc.vec.Vec.new Bool) 0#usize
+
+/-- [venation_core::calls::mark_below]: loop 0:
+    Source: 'src/calls.rs', lines 120:4-122:5 -/
+@[rust_loop]
+def calls.mark_below_loop
+  (classes : alloc.vec.Vec calls.Class) (top : Std.Usize)
+  (marked : alloc.vec.Vec Bool) (more : Bool) :
+  Result (alloc.vec.Vec Bool)
+  := do
+  if more
+  then
+    let (more1, marked1) ← calls.mark_more classes top marked
+    calls.mark_below_loop classes top marked1 more1
+  else ok marked
+partial_fixpoint
+
+/-- [venation_core::calls::mark_below]:
+    Source: 'src/calls.rs', lines 117:0-124:1 -/
+def calls.mark_below
+  (classes : alloc.vec.Vec calls.Class) (top : Std.Usize) :
+  Result (alloc.vec.Vec Bool)
+  := do
+  let i := alloc.vec.Vec.len classes
+  let marked ← calls.none_marked i
+  calls.mark_below_loop classes top marked true
+
+/-- [venation_core::calls::is_marked]:
+    Source: 'src/calls.rs', lines 126:0-132:1 -/
+def calls.is_marked
+  (marked : alloc.vec.Vec Bool) («class» : Std.Usize) : Result Bool := do
+  let i := alloc.vec.Vec.len marked
+  if «class» < i
+  then
+    alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Bool) marked
+      «class»
+  else ok false
+
+/-- [venation_core::calls::is_below]:
+    Source: 'src/calls.rs', lines 135:0-147:1 -/
+def calls.is_below
+  (classes : alloc.vec.Vec calls.Class) (function : calls.Function)
+  (top : Std.Usize) :
+  Result Bool
+  := do
+  match function.owner with
+  | none => ok false
+  | some owner =>
+    if owner = top
+    then ok false
+    else
+      let marked ← calls.mark_below classes top
+      calls.is_marked marked owner
+
+/-- [venation_core::calls::is_below_any]: loop 0:
+    Source: 'src/calls.rs', lines 152:4-159:1 -/
+@[rust_loop]
+def calls.is_below_any_loop
+  (classes : alloc.vec.Vec calls.Class) (function : calls.Function)
+  (tops : alloc.vec.Vec Std.Usize) (i : Std.Usize) :
+  Result Bool
+  := do
+  let i1 := alloc.vec.Vec.len tops
+  if i < i1
+  then
+    let i2 ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.Usize)
+        tops i
+    let b ← calls.is_below classes function i2
+    if b
+    then ok true
+    else
+      let i3 ← i + 1#usize
+      calls.is_below_any_loop classes function tops i3
+  else ok false
+partial_fixpoint
+
+/-- [venation_core::calls::is_below_any]:
+    Source: 'src/calls.rs', lines 150:0-159:1 -/
+@[reducible]
+def calls.is_below_any
+  (classes : alloc.vec.Vec calls.Class) (function : calls.Function)
+  (tops : alloc.vec.Vec Std.Usize) :
+  Result Bool
+  := do
+  calls.is_below_any_loop classes function tops 0#usize
+
+/-- [venation_core::calls::overrides]:
+    Source: 'src/calls.rs', lines 162:0-164:1 -/
+def calls.overrides
+  (f : calls.Function) (base : calls.Function) : Result Bool := do
+  if f.name = base.name
+  then if f.params = base.params
+       then ok (f.suffix = base.suffix)
+       else ok false
+  else ok false
+
+/-- [venation_core::calls::overrides_virtual]: loop 0:
+    Source: 'src/calls.rs', lines 169:4-183:1 -/
+@[rust_loop]
+def calls.overrides_virtual_loop
+  (p : calls.Program) (f : calls.Function) (i : Std.Usize) : Result Bool := do
+  let i1 := alloc.vec.Vec.len p.functions
+  if i < i1
+  then
+    let base ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
+        calls.Function) p.functions i
+    if base.is_virtual
+    then
+      let b ← calls.overrides f base
+      if b
+      then
+        match base.owner with
+        | none => let i2 ← i + 1#usize
+                  calls.overrides_virtual_loop p f i2
+        | some top =>
+          let b1 ← calls.is_below p.classes f top
+          if b1
+          then ok true
+          else let i2 ← i + 1#usize
+               calls.overrides_virtual_loop p f i2
+      else let i2 ← i + 1#usize
+           calls.overrides_virtual_loop p f i2
+    else let i2 ← i + 1#usize
+         calls.overrides_virtual_loop p f i2
+  else ok false
+partial_fixpoint
+
+/-- [venation_core::calls::overrides_virtual]:
+    Source: 'src/calls.rs', lines 167:0-183:1 -/
+@[reducible]
+def calls.overrides_virtual
+  (p : calls.Program) (f : calls.Function) : Result Bool := do
+  calls.overrides_virtual_loop p f 0#usize
+
+/-- [venation_core::calls::is_virtual]:
+    Source: 'src/calls.rs', lines 186:0-198:1
+    Visibility: public -/
+def calls.is_virtual
+  (p : calls.Program) (f : calls.Function) : Result Bool := do
+  if f.is_virtual
+  then ok true
+  else
+    if p.overriding_makes_virtual
+    then if f.is_static
+         then ok false
+         else calls.overrides_virtual p f
+    else ok false
+
+/-- [venation_core::calls::named]: loop 0:
+    Source: 'src/calls.rs', lines 204:4-209:5 -/
+@[rust_loop]
+def calls.named_loop
+  (p : calls.Program) (found : calls.Found) (out : alloc.vec.Vec Std.Usize)
+  (i : Std.Usize) :
+  Result (alloc.vec.Vec Std.Usize)
+  := do
+  let i1 := alloc.vec.Vec.len p.functions
+  if i < i1
+  then
+    let b ← calls.contains found.functions i
+    let out1 ← if b
+                 then alloc.vec.Vec.push out i
+                 else ok out
+    let i2 ← i + 1#usize
+    calls.named_loop p found out1 i2
+  else ok out
+partial_fixpoint
+
+/-- [venation_core::calls::named]:
+    Source: 'src/calls.rs', lines 201:0-211:1 -/
+@[reducible]
+def calls.named
+  (p : calls.Program) (found : calls.Found) :
+  Result (alloc.vec.Vec Std.Usize)
+  := do
+  calls.named_loop p found (alloc.vec.Vec.new Std.Usize) 0#usize
+
+/-- [venation_core::calls::any_virtual]: loop 0:
+    Source: 'src/calls.rs', lines 215:4-224:1 -/
+@[rust_loop]
+def calls.any_virtual_loop
+  (p : calls.Program) (functions : alloc.vec.Vec Std.Usize) (i : Std.Usize) :
+  Result Bool
+  := do
+  let i1 := alloc.vec.Vec.len functions
+  if i < i1
+  then
+    let i2 ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.Usize)
+        functions i
+    let i3 := alloc.vec.Vec.len p.functions
+    if i2 < i3
+    then
+      let f ←
+        alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
+          calls.Function) p.functions i2
+      let b ← calls.is_virtual p f
+      if b
+      then ok true
+      else let i4 ← i + 1#usize
+           calls.any_virtual_loop p functions i4
+    else let i4 ← i + 1#usize
+         calls.any_virtual_loop p functions i4
+  else ok false
+partial_fixpoint
+
+/-- [venation_core::calls::any_virtual]:
+    Source: 'src/calls.rs', lines 213:0-224:1 -/
+@[reducible]
+def calls.any_virtual
+  (p : calls.Program) (functions : alloc.vec.Vec Std.Usize) : Result Bool := do
+  calls.any_virtual_loop p functions 0#usize
+
+/-- [venation_core::calls::overrides_any]: loop 0:
+    Source: 'src/calls.rs', lines 228:4-237:1 -/
+@[rust_loop]
+def calls.overrides_any_loop
+  (p : calls.Program) (f : calls.Function) (bases : alloc.vec.Vec Std.Usize)
+  (i : Std.Usize) :
+  Result Bool
+  := do
+  let i1 := alloc.vec.Vec.len bases
+  if i < i1
+  then
+    let i2 ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.Usize)
+        bases i
+    let i3 := alloc.vec.Vec.len p.functions
+    if i2 < i3
+    then
+      let f1 ←
+        alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
+          calls.Function) p.functions i2
+      let b ← calls.overrides f f1
+      if b
+      then ok true
+      else let i4 ← i + 1#usize
+           calls.overrides_any_loop p f bases i4
+    else let i4 ← i + 1#usize
+         calls.overrides_any_loop p f bases i4
+  else ok false
+partial_fixpoint
+
+/-- [venation_core::calls::overrides_any]:
+    Source: 'src/calls.rs', lines 226:0-237:1 -/
+@[reducible]
+def calls.overrides_any
+  (p : calls.Program) (f : calls.Function) (bases : alloc.vec.Vec Std.Usize) :
+  Result Bool
+  := do
+  calls.overrides_any_loop p f bases 0#usize
+
+/-- [venation_core::calls::runs_instead]:
+    Source: 'src/calls.rs', lines 240:0-250:1 -/
+def calls.runs_instead
+  (p : calls.Program) (found : calls.Found) (direct : alloc.vec.Vec Std.Usize)
+  (position : Std.Usize) :
+  Result Bool
+  := do
+  let b ← calls.contains found.functions position
+  if b
+  then ok false
+  else
+    let f ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
+        calls.Function) p.functions position
+    let b1 ← calls.overrides_any p f direct
+    if b1
+    then calls.is_below_any p.classes f found.receivers
+    else ok false
+
+/-- [venation_core::calls::join]: loop 0:
+    Source: 'src/calls.rs', lines 268:4-271:5 -/
+@[rust_loop]
+def calls.join_loop
+  (second : alloc.vec.Vec Std.Usize) (out : alloc.vec.Vec Std.Usize)
+  (i : Std.Usize) :
+  Result (alloc.vec.Vec Std.Usize)
+  := do
+  let i1 := alloc.vec.Vec.len second
+  if i < i1
+  then
+    let i2 ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.Usize)
+        second i
+    let out1 ← alloc.vec.Vec.push out i2
+    let i3 ← i + 1#usize
+    calls.join_loop second out1 i3
+  else ok out
+partial_fixpoint
+
+/-- [venation_core::calls::join]:
+    Source: 'src/calls.rs', lines 265:0-273:1 -/
+@[reducible]
+def calls.join
+  (first : alloc.vec.Vec Std.Usize) (second : alloc.vec.Vec Std.Usize) :
+  Result (alloc.vec.Vec Std.Usize)
+  := do
+  calls.join_loop second first 0#usize
+
+/-- [venation_core::calls::with_instead]: loop 0:
+    Source: 'src/calls.rs', lines 256:4-261:5 -/
+@[rust_loop]
+def calls.with_instead_loop
+  (p : calls.Program) (found : calls.Found) (direct : alloc.vec.Vec Std.Usize)
+  (instead : alloc.vec.Vec Std.Usize) (i : Std.Usize) :
+  Result (alloc.vec.Vec Std.Usize)
+  := do
+  let i1 := alloc.vec.Vec.len p.functions
+  if i < i1
+  then
+    let b ← calls.runs_instead p found direct i
+    let instead1 ← if b
+                     then alloc.vec.Vec.push instead i
+                     else ok instead
+    let i2 ← i + 1#usize
+    calls.with_instead_loop p found direct instead1 i2
+  else ok instead
+partial_fixpoint
+
+/-- [venation_core::calls::with_instead]:
+    Source: 'src/calls.rs', lines 253:0-263:1 -/
+def calls.with_instead
+  (p : calls.Program) (found : calls.Found) (direct : alloc.vec.Vec Std.Usize)
+  :
+  Result (alloc.vec.Vec Std.Usize)
+  := do
+  let instead ←
+    calls.with_instead_loop p found direct (alloc.vec.Vec.new Std.Usize)
+      0#usize
+  calls.join direct instead
+
+/-- [venation_core::calls::decide_call]:
+    Source: 'src/calls.rs', lines 275:0-293:1
+    Visibility: public -/
+def calls.decide_call
+  (p : calls.Program) (found : calls.Found) : Result calls.Answer := do
+  let direct ← calls.named p found
+  let i := alloc.vec.Vec.len direct
+  if i = 0#usize
+  then
+    ok
+      { targets := direct, certainty := graph.Certainty.Unknown, reason := none
+      }
+  else
+    if found.exact
+    then
+      let i1 := alloc.vec.Vec.len direct
+      if i1 > 1#usize
+      then
+        ok
+          {
+            targets := direct,
+            certainty := graph.Certainty.Guessed,
+            reason := (some calls.Reason.Several)
+          }
+      else
+        if found.by_ending
+        then
+          ok
+            {
+              targets := direct,
+              certainty := graph.Certainty.Guessed,
+              reason := (some calls.Reason.Ending)
+            }
+        else
+          ok
+            {
+              targets := direct,
+              certainty := graph.Certainty.Certain,
+              reason := none
+            }
+    else
+      let b ← calls.any_virtual p direct
+      if b
+      then
+        let targets ← calls.with_instead p found direct
+        ok
+          {
+            targets,
+            certainty := graph.Certainty.Guessed,
+            reason := (some calls.Reason.Virtual)
+          }
+      else
+        let i1 := alloc.vec.Vec.len direct
+        if i1 > 1#usize
+        then
+          ok
+            {
+              targets := direct,
+              certainty := graph.Certainty.Guessed,
+              reason := (some calls.Reason.Several)
+            }
+        else
+          if found.by_ending
+          then
+            ok
+              {
+                targets := direct,
+                certainty := graph.Certainty.Guessed,
+                reason := (some calls.Reason.Ending)
+              }
+          else
+            ok
+              {
+                targets := direct,
+                certainty := graph.Certainty.Certain,
+                reason := none
+              }
+
+/-- [venation_core::calls::decide_link]:
+    Source: 'src/calls.rs', lines 296:0-308:1
+    Visibility: public -/
+def calls.decide_link
+  (classes : Std.Usize) (generic : Bool) (by_ending : Bool) :
+  Result (graph.Certainty × (Option calls.Reason))
+  := do
+  if classes = 0#usize
+  then ok (graph.Certainty.Unknown, none)
+  else
+    if generic
+    then ok (graph.Certainty.Guessed, some calls.Reason.Generic)
+    else
+      if classes > 1#usize
+      then ok (graph.Certainty.Guessed, some calls.Reason.Several)
+      else
+        if by_ending
+        then ok (graph.Certainty.Guessed, some calls.Reason.Ending)
+        else ok (graph.Certainty.Certain, none)
+
 /-- [venation_core::graph::Kind]
     Source: 'src/graph.rs', lines 8:0-13:1
     Visibility: public -/
@@ -50,15 +702,6 @@ def graph.Kind.Insts.CoreCloneClone : core.clone.Clone graph.Kind := {
 def graph.Kind.Insts.CoreMarkerCopy : core.marker.Copy graph.Kind := {
   cloneInst := graph.Kind.Insts.CoreCloneClone
 }
-
-/-- [venation_core::graph::Certainty]
-    Source: 'src/graph.rs', lines 16:0-20:1
-    Visibility: public -/
-@[discriminant isize]
-inductive graph.Certainty where
-| Certain : graph.Certainty
-| Guessed : graph.Certainty
-| Unknown : graph.Certainty
 
 /-- [venation_core::graph::{impl core::clone::Clone for venation_core::graph::Certainty}::clone]:
     Source: 'src/graph.rs', lines 15:9-15:14
