@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
-# Scans the pinned projects with canopy's Python and runs `venation check` on each graph.
-# The code goes into .tools/projects/code, and the graphs into .tools/projects/graphs.
+# Scans the pinned projects with canopy's Python. `venation link` has to make the same graph from
+# what the scanners found, byte for byte, and `venation check` has to accept it.
+# The code goes into .tools/projects/code, what was found into facts, and the graphs into graphs.
 # CANOPY is the folder with canopy in it.
 set -euo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd)
 canopy=${CANOPY:-$root/../canopy}
 place=$root/.tools/projects
 export PATH=${CARGO_HOME:-$HOME/.cargo}/bin:$PATH
-mkdir -p "$place/code" "$place/graphs"
+mkdir -p "$place"/{code,facts,graphs}
 
 # name | where from | commit | what to skip
 projects=(
@@ -23,7 +24,7 @@ projects=(
 )
 
 scan() {
-  local name from commit skip folder ignore=()
+  local name from commit skip folder ignore=() skipped=()
   IFS='|' read -r name from commit skip <<<"$1"
   folder=$place/code/$name
   if [ ! -d "$folder/.git" ]; then
@@ -35,9 +36,13 @@ scan() {
     git -C "$folder" fetch -q --depth 1 origin "$commit"
     git -C "$folder" -c advice.detachedHead=false checkout -q FETCH_HEAD
   fi
-  for path in $skip; do ignore+=(--ignore "$path"); done
+  for path in $skip; do ignore+=(--ignore "$path") skipped+=("$path"); done
   "$canopy/.venv/bin/canopy" scan "$folder" --out "$place/graphs/$name" "${ignore[@]}" >"$place/$name.log" 2>&1 ||
     { echo "$name: canopy couldn't scan it"; tail -n 5 "$place/$name.log"; return 1; }
+  "$canopy/.venv/bin/python" "$root/tools/save-facts.py" "$folder" "$place/facts/$name.json" \
+    "$place/facts/$name.graph.json" "${skipped[@]}"
+  cmp "$place/facts/$name.graph.json" "$place/graphs/$name/graph.json" ||
+    { echo "$name: saving the facts changed the graph"; return 1; }
 }
 
 running=()
@@ -47,5 +52,12 @@ for pid in "${running[@]}"; do wait "$pid" || failed=1; done
 [ $failed -eq 0 ] || exit 1
 
 cargo build -q --release --manifest-path "$root/venation/Cargo.toml"
+for project in "${projects[@]}"; do
+  name=${project%%|*}
+  "$root/venation/target/release/venation" link "$place/facts/$name.json" >"$place/facts/$name.linked.json"
+  cmp "$place/facts/$name.linked.json" "$place/graphs/$name/graph.json" || failed=1
+done
+[ $failed -eq 0 ] || { echo "FAILED: Rust links these differently"; exit 1; }
+echo "${#projects[@]} graphs linked in Rust are the same as Python's, byte for byte"
 cd "$place/graphs"
 "$root/venation/target/release/venation" check */graph.json

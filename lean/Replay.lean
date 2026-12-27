@@ -113,11 +113,22 @@ def main (files : List String) : IO UInt32 := do
   let mut failed := false
   for file in files do
     let text ← IO.FS.readFile file
+    -- The scores for each language, added up
+    let mut scores : List (String × Score) := []
     for language in ← IO.ofExcept (Json.parse text >>= list) do
       let (calls, types, methods) ← IO.ofExcept (replay language)
       let name ← IO.ofExcept (do (← get language "language").getStr?)
       for (what, score) in [("calls", calls), ("types", types), ("methods", methods)] do
-        IO.println s!"{file} {name} {what}: {score.same} the same, {score.different.length} different"
-        for question in score.different.take 3 do IO.println s!"  {question}"
-        if !score.different.isEmpty then failed := true
+        let key := s!"{name} {what}"
+        let before := (scores.lookup key).getD {}
+        let both := { same := before.same + score.same, different := before.different ++ score.different }
+        scores := if (scores.lookup key).isSome
+          then scores.map fun (k, s) => if k == key then (k, both) else (k, s)
+          else scores ++ [(key, both)]
+        if !score.different.isEmpty then
+          if !failed then IO.println s!"the first one: {(language.setObjVal! "reaches" .null).compress}"
+          failed := true
+    for (key, score) in scores.filter fun (_, s) => s.same + s.different.length != 0 do
+      IO.println s!"{file} {key}: {score.same} the same, {score.different.length} different"
+      for question in score.different.take 3 do IO.println s!"  {question}"
   return if failed then 1 else 0
