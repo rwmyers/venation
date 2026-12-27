@@ -4,7 +4,7 @@ A graph of a codebase: its classes, functions and fields, and what calls or uses
 
 The rules that matter are proven in Lean. [docs/spec.md](docs/spec.md) is the full plan, copied from the [Claude Doc](https://claude.ai/artifact/HB3sdW5yvZQzmXb4BhZmsZ) on Dec 27, 2026, with later decisions added. Its three open questions were settled that day as it suggests: the name is venation, the three rules are proven first, and work stops after milestone 2 so the Lean model can be read.
 
-So far it can check a graph file, and make one from the facts canopy's scanners find. The scanners are still Python, and canopy doesn't use venation yet. [docs/status.md](docs/status.md) says where things stand.
+So far it can check a graph file, and make one from the facts canopy's scanners find. The scanners are still Python. Canopy's web UI uses the rules for saved views. [docs/status.md](docs/status.md) says where things stand.
 
 ## Check a graph
 
@@ -41,6 +41,7 @@ You can skip `Proofs/`. Lean checks it.
 - `lean/` is the model. It uses only Lean itself, not Mathlib.
 - `core/` is the Rust that's proven. It has no dependencies and sees only numbers and lists.
 - `venation/` links facts, reads and writes graph files, and has the command.
+- `wasm/` makes the saved-view rules into WebAssembly for a web page.
 - `verify/` has `Rust.lean`, which Aeneas makes from `core/`, and the proofs about it.
 - `VERIFY.md` says how each part is checked.
 - `tools/` fetches the proof tools, and has the checks below.
@@ -63,6 +64,7 @@ tools/check-examples.py # tries the schema and the model on the examples
 tools/check-projects.sh # links the pinned projects, compares with ../canopy and checks each graph
 tools/compare-check.py  # compares the command with the schema and the model on altered graphs
 tools/compare-lookup.sh # compares name lookup with the model on made-up programs
+tools/build-wasm.sh OUT # builds the saved-view rules as WebAssembly
 tools/test-compare.sh   # breaks copies of venation/ and checks that the comparisons notice
 ```
 

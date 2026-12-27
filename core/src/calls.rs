@@ -102,7 +102,7 @@ fn mark_more(classes: &Vec<Class>, top: usize, marked: &mut Vec<bool>) -> bool {
     more
 }
 
-fn none_marked(count: usize) -> Vec<bool> {
+pub(crate) fn none_marked(count: usize) -> Vec<bool> {
     let mut marked: Vec<bool> = Vec::new();
     let mut i: usize = 0;
     while i < count {
@@ -123,7 +123,7 @@ fn mark_below(classes: &Vec<Class>, top: usize) -> Vec<bool> {
     marked
 }
 
-fn is_marked(marked: &Vec<bool>, class: usize) -> bool {
+pub(crate) fn is_marked(marked: &Vec<bool>, class: usize) -> bool {
     if class < marked.len() {
         marked[class]
     } else {

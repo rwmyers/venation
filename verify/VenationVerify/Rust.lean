@@ -1400,4 +1400,898 @@ def graph.check (g : graph.Graph) : Result (Option graph.Problem) := do
   | some i =>
     ok (some { rule := graph.Rule.RepeatedId, spot := (graph.Spot.Item i) })
 
+/-- [venation_core::views::Place]
+    Source: 'src/views.rs', lines 9:0-12:1
+    Visibility: public -/
+structure views.Place where
+  item : Std.Usize
+  row : Std.Usize
+
+/-- [venation_core::views::{impl core::clone::Clone for venation_core::views::Place}::clone]:
+    Source: 'src/views.rs', lines 8:9-8:14
+    Visibility: public -/
+def views.Place.Insts.CoreCloneClone.clone
+  (self : views.Place) : Result views.Place := do
+  ok self
+
+/-- Trait implementation: [venation_core::views::{impl core::clone::Clone for venation_core::views::Place}]
+    Source: 'src/views.rs', lines 8:9-8:14 -/
+@[reducible]
+def views.Place.Insts.CoreCloneClone : core.clone.Clone views.Place := {
+  clone := views.Place.Insts.CoreCloneClone.clone
+}
+
+/-- Trait implementation: [venation_core::views::{impl core::marker::Copy for venation_core::views::Place}]
+    Source: 'src/views.rs', lines 8:16-8:20 -/
+@[reducible]
+def views.Place.Insts.CoreMarkerCopy : core.marker.Copy views.Place := {
+  cloneInst := views.Place.Insts.CoreCloneClone
+}
+
+/-- [venation_core::views::View]
+    Source: 'src/views.rs', lines 14:0-20:1
+    Visibility: public -/
+structure views.View where
+  known : alloc.vec.Vec Std.Usize
+  hidden : alloc.vec.Vec Std.Usize
+  places : alloc.vec.Vec views.Place
+
+/-- [venation_core::views::Opened]
+    Source: 'src/views.rs', lines 22:0-27:1
+    Visibility: public -/
+structure views.Opened where
+  new : alloc.vec.Vec Std.Usize
+  gone : alloc.vec.Vec Std.Usize
+
+/-- [venation_core::views::Move]
+    Source: 'src/views.rs', lines 31:0-34:1
+    Visibility: public -/
+structure views.Move where
+  old : Std.Usize
+  new : Std.Usize
+
+/-- [venation_core::views::{impl core::clone::Clone for venation_core::views::Move}::clone]:
+    Source: 'src/views.rs', lines 30:9-30:14
+    Visibility: public -/
+def views.Move.Insts.CoreCloneClone.clone
+  (self : views.Move) : Result views.Move := do
+  ok self
+
+/-- Trait implementation: [venation_core::views::{impl core::clone::Clone for venation_core::views::Move}]
+    Source: 'src/views.rs', lines 30:9-30:14 -/
+@[reducible]
+def views.Move.Insts.CoreCloneClone : core.clone.Clone views.Move := {
+  clone := views.Move.Insts.CoreCloneClone.clone
+}
+
+/-- Trait implementation: [venation_core::views::{impl core::marker::Copy for venation_core::views::Move}]
+    Source: 'src/views.rs', lines 30:16-30:20 -/
+@[reducible]
+def views.Move.Insts.CoreMarkerCopy : core.marker.Copy views.Move := {
+  cloneInst := views.Move.Insts.CoreCloneClone
+}
+
+/-- [venation_core::views::Pair]
+    Source: 'src/views.rs', lines 38:0-46:1
+    Visibility: public -/
+structure views.Pair where
+  old : Std.Usize
+  new : Std.Usize
+  shared : Std.U32
+  before : Std.U32
+  after : Std.U32
+  same_title : Bool
+
+/-- [venation_core::views::{impl core::clone::Clone for venation_core::views::Pair}::clone]:
+    Source: 'src/views.rs', lines 37:9-37:14
+    Visibility: public -/
+def views.Pair.Insts.CoreCloneClone.clone
+  (self : views.Pair) : Result views.Pair := do
+  ok self
+
+/-- Trait implementation: [venation_core::views::{impl core::clone::Clone for venation_core::views::Pair}]
+    Source: 'src/views.rs', lines 37:9-37:14 -/
+@[reducible]
+def views.Pair.Insts.CoreCloneClone : core.clone.Clone views.Pair := {
+  clone := views.Pair.Insts.CoreCloneClone.clone
+}
+
+/-- Trait implementation: [venation_core::views::{impl core::marker::Copy for venation_core::views::Pair}]
+    Source: 'src/views.rs', lines 37:16-37:20 -/
+@[reducible]
+def views.Pair.Insts.CoreMarkerCopy : core.marker.Copy views.Pair := {
+  cloneInst := views.Pair.Insts.CoreCloneClone
+}
+
+/-- [venation_core::views::all_below]: loop 0:
+    Source: 'src/views.rs', lines 50:4-57:1 -/
+@[rust_loop]
+def views.all_below_loop
+  (ids : alloc.vec.Vec Std.Usize) (count : Std.Usize) (i : Std.Usize) :
+  Result Bool
+  := do
+  let i1 := alloc.vec.Vec.len ids
+  if i < i1
+  then
+    let i2 ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.Usize) ids
+        i
+    if i2 >= count
+    then ok false
+    else let i3 ← i + 1#usize
+         views.all_below_loop ids count i3
+  else ok true
+partial_fixpoint
+
+/-- [venation_core::views::all_below]:
+    Source: 'src/views.rs', lines 48:0-57:1 -/
+@[reducible]
+def views.all_below
+  (ids : alloc.vec.Vec Std.Usize) (count : Std.Usize) : Result Bool := do
+  views.all_below_loop ids count 0#usize
+
+/-- [venation_core::views::mark]: loop 0:
+    Source: 'src/views.rs', lines 63:4-66:5 -/
+@[rust_loop]
+def views.mark_loop
+  (ids : alloc.vec.Vec Std.Usize) (marked : alloc.vec.Vec Bool) (i : Std.Usize)
+  :
+  Result (alloc.vec.Vec Bool)
+  := do
+  let i1 := alloc.vec.Vec.len ids
+  if i < i1
+  then
+    let i2 ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.Usize) ids
+        i
+    let (_, index_mut_back) ←
+      alloc.vec.Vec.index_mut (core.slice.index.SliceIndexUsizeSlice Bool)
+        marked i2
+    let i3 ← i + 1#usize
+    let marked1 := index_mut_back true
+    views.mark_loop ids marked1 i3
+  else ok marked
+partial_fixpoint
+
+/-- [venation_core::views::mark]:
+    Source: 'src/views.rs', lines 60:0-68:1 -/
+def views.mark
+  (count : Std.Usize) (ids : alloc.vec.Vec Std.Usize) :
+  Result (alloc.vec.Vec Bool)
+  := do
+  let marked ← calls.none_marked count
+  views.mark_loop ids marked 0#usize
+
+/-- [venation_core::views::without]: loop 0:
+    Source: 'src/views.rs', lines 73:4-78:5 -/
+@[rust_loop]
+def views.without_loop
+  (ids : alloc.vec.Vec Std.Usize) (marked : alloc.vec.Vec Bool)
+  (out : alloc.vec.Vec Std.Usize) (i : Std.Usize) :
+  Result (alloc.vec.Vec Std.Usize)
+  := do
+  let i1 := alloc.vec.Vec.len ids
+  if i < i1
+  then
+    let i2 ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.Usize) ids
+        i
+    let b ← calls.is_marked marked i2
+    let out1 ← if b
+                 then ok out
+                 else alloc.vec.Vec.push out i2
+    let i3 ← i + 1#usize
+    views.without_loop ids marked out1 i3
+  else ok out
+partial_fixpoint
+
+/-- [venation_core::views::without]:
+    Source: 'src/views.rs', lines 70:0-80:1 -/
+@[reducible]
+def views.without
+  (ids : alloc.vec.Vec Std.Usize) (marked : alloc.vec.Vec Bool) :
+  Result (alloc.vec.Vec Std.Usize)
+  := do
+  views.without_loop ids marked (alloc.vec.Vec.new Std.Usize) 0#usize
+
+/-- [venation_core::views::open_view]:
+    Source: 'src/views.rs', lines 84:0-97:1
+    Visibility: public -/
+def views.open_view
+  (count : Std.Usize) (view : views.View) (exist : alloc.vec.Vec Std.Usize)
+  (matching : alloc.vec.Vec Std.Usize) :
+  Result (Option views.Opened)
+  := do
+  let b ← views.all_below view.known count
+  if b
+  then
+    let b1 ← views.all_below exist count
+    if b1
+    then
+      let b2 ← views.all_below matching count
+      if b2
+      then
+        let known ← views.mark count view.known
+        let existing ← views.mark count exist
+        let v ← views.without matching known
+        let v1 ← views.without view.known existing
+        ok (some { new := v, gone := v1 })
+      else ok none
+    else ok none
+  else ok none
+
+/-- [venation_core::views::places_of]: loop 0:
+    Source: 'src/views.rs', lines 102:4-107:5 -/
+@[rust_loop]
+def views.places_of_loop
+  (places : alloc.vec.Vec views.Place) (marked : alloc.vec.Vec Bool)
+  (out : alloc.vec.Vec views.Place) (i : Std.Usize) :
+  Result (alloc.vec.Vec views.Place)
+  := do
+  let i1 := alloc.vec.Vec.len places
+  if i < i1
+  then
+    let p ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice views.Place)
+        places i
+    let b ← calls.is_marked marked p.item
+    let out1 ← if b
+                 then alloc.vec.Vec.push out p
+                 else ok out
+    let i2 ← i + 1#usize
+    views.places_of_loop places marked out1 i2
+  else ok out
+partial_fixpoint
+
+/-- [venation_core::views::places_of]:
+    Source: 'src/views.rs', lines 99:0-109:1 -/
+@[reducible]
+def views.places_of
+  (places : alloc.vec.Vec views.Place) (marked : alloc.vec.Vec Bool) :
+  Result (alloc.vec.Vec views.Place)
+  := do
+  views.places_of_loop places marked (alloc.vec.Vec.new views.Place) 0#usize
+
+/-- [venation_core::views::save_view]:
+    Source: 'src/views.rs', lines 112:0-119:1
+    Visibility: public -/
+def views.save_view
+  (count : Std.Usize) (view : views.View) (matching : alloc.vec.Vec Std.Usize)
+  (shown : alloc.vec.Vec Std.Usize) :
+  Result (Option views.View)
+  := do
+  let b ← views.all_below shown count
+  if b
+  then
+    let marked ← views.mark count shown
+    let places ← views.places_of view.places marked
+    ok (some { view with known := matching, places })
+  else ok none
+
+/-- [venation_core::views::old_ones]: loop 0:
+    Source: 'src/views.rs', lines 124:4-127:5 -/
+@[rust_loop]
+def views.old_ones_loop
+  (moves : alloc.vec.Vec views.Move) (out : alloc.vec.Vec Std.Usize)
+  (i : Std.Usize) :
+  Result (alloc.vec.Vec Std.Usize)
+  := do
+  let i1 := alloc.vec.Vec.len moves
+  if i < i1
+  then
+    let m ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice views.Move)
+        moves i
+    let out1 ← alloc.vec.Vec.push out m.old
+    let i2 ← i + 1#usize
+    views.old_ones_loop moves out1 i2
+  else ok out
+partial_fixpoint
+
+/-- [venation_core::views::old_ones]:
+    Source: 'src/views.rs', lines 121:0-129:1 -/
+@[reducible]
+def views.old_ones
+  (moves : alloc.vec.Vec views.Move) : Result (alloc.vec.Vec Std.Usize) := do
+  views.old_ones_loop moves (alloc.vec.Vec.new Std.Usize) 0#usize
+
+/-- [venation_core::views::new_ones]: loop 0:
+    Source: 'src/views.rs', lines 134:4-137:5 -/
+@[rust_loop]
+def views.new_ones_loop
+  (moves : alloc.vec.Vec views.Move) (out : alloc.vec.Vec Std.Usize)
+  (i : Std.Usize) :
+  Result (alloc.vec.Vec Std.Usize)
+  := do
+  let i1 := alloc.vec.Vec.len moves
+  if i < i1
+  then
+    let m ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice views.Move)
+        moves i
+    let out1 ← alloc.vec.Vec.push out m.new
+    let i2 ← i + 1#usize
+    views.new_ones_loop moves out1 i2
+  else ok out
+partial_fixpoint
+
+/-- [venation_core::views::new_ones]:
+    Source: 'src/views.rs', lines 131:0-139:1 -/
+@[reducible]
+def views.new_ones
+  (moves : alloc.vec.Vec views.Move) : Result (alloc.vec.Vec Std.Usize) := do
+  views.new_ones_loop moves (alloc.vec.Vec.new Std.Usize) 0#usize
+
+/-- [venation_core::views::items_of]: loop 0:
+    Source: 'src/views.rs', lines 144:4-147:5 -/
+@[rust_loop]
+def views.items_of_loop
+  (places : alloc.vec.Vec views.Place) (out : alloc.vec.Vec Std.Usize)
+  (i : Std.Usize) :
+  Result (alloc.vec.Vec Std.Usize)
+  := do
+  let i1 := alloc.vec.Vec.len places
+  if i < i1
+  then
+    let p ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice views.Place)
+        places i
+    let out1 ← alloc.vec.Vec.push out p.item
+    let i2 ← i + 1#usize
+    views.items_of_loop places out1 i2
+  else ok out
+partial_fixpoint
+
+/-- [venation_core::views::items_of]:
+    Source: 'src/views.rs', lines 141:0-149:1 -/
+@[reducible]
+def views.items_of
+  (places : alloc.vec.Vec views.Place) : Result (alloc.vec.Vec Std.Usize) := do
+  views.items_of_loop places (alloc.vec.Vec.new Std.Usize) 0#usize
+
+/-- [venation_core::views::any_marked]: loop 0:
+    Source: 'src/views.rs', lines 153:4-160:1 -/
+@[rust_loop]
+def views.any_marked_loop
+  (ids : alloc.vec.Vec Std.Usize) (marked : alloc.vec.Vec Bool) (i : Std.Usize)
+  :
+  Result Bool
+  := do
+  let i1 := alloc.vec.Vec.len ids
+  if i < i1
+  then
+    let i2 ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.Usize) ids
+        i
+    let b ← calls.is_marked marked i2
+    if b
+    then ok true
+    else let i3 ← i + 1#usize
+         views.any_marked_loop ids marked i3
+  else ok false
+partial_fixpoint
+
+/-- [venation_core::views::any_marked]:
+    Source: 'src/views.rs', lines 151:0-160:1 -/
+@[reducible]
+def views.any_marked
+  (ids : alloc.vec.Vec Std.Usize) (marked : alloc.vec.Vec Bool) :
+  Result Bool
+  := do
+  views.any_marked_loop ids marked 0#usize
+
+/-- [venation_core::views::once]: loop 0:
+    Source: 'src/views.rs', lines 167:4-174:5 -/
+@[rust_loop]
+def views.once_loop
+  (ids : alloc.vec.Vec Std.Usize) (seen : alloc.vec.Vec Bool)
+  (out : alloc.vec.Vec Std.Usize) (i : Std.Usize) :
+  Result (alloc.vec.Vec Std.Usize)
+  := do
+  let i1 := alloc.vec.Vec.len ids
+  if i < i1
+  then
+    let id ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.Usize) ids
+        i
+    let b ← calls.is_marked seen id
+    let (seen1, out1) ←
+      if b
+      then ok (seen, out)
+      else
+        do
+        let (_, index_mut_back) ←
+          alloc.vec.Vec.index_mut (core.slice.index.SliceIndexUsizeSlice Bool)
+            seen id
+        let out2 ← alloc.vec.Vec.push out id
+        let seen2 := index_mut_back true
+        ok (seen2, out2)
+    let i2 ← i + 1#usize
+    views.once_loop ids seen1 out1 i2
+  else ok out
+partial_fixpoint
+
+/-- [venation_core::views::once]:
+    Source: 'src/views.rs', lines 163:0-176:1 -/
+def views.once
+  (count : Std.Usize) (ids : alloc.vec.Vec Std.Usize) :
+  Result (alloc.vec.Vec Std.Usize)
+  := do
+  let seen ← calls.none_marked count
+  views.once_loop ids seen (alloc.vec.Vec.new Std.Usize) 0#usize
+
+/-- [venation_core::views::moves_ok]:
+    Source: 'src/views.rs', lines 179:0-190:1 -/
+def views.moves_ok
+  (count : Std.Usize) (exist : alloc.vec.Vec Std.Usize)
+  (old : alloc.vec.Vec Std.Usize) (new : alloc.vec.Vec Std.Usize) :
+  Result Bool
+  := do
+  let v ← views.mark count exist
+  let b ← views.any_marked old v
+  if b
+  then ok false
+  else
+    let v1 ← views.once count old
+    let i := alloc.vec.Vec.len v1
+    let i1 := alloc.vec.Vec.len old
+    if i != i1
+    then ok false
+    else
+      let v2 ← views.once count new
+      let i2 := alloc.vec.Vec.len v2
+      let i3 := alloc.vec.Vec.len new
+      if i2 != i3
+      then ok false
+      else
+        let v3 ← views.mark count old
+        let b1 ← views.any_marked new v3
+        ok (¬ b1)
+
+/-- [venation_core::views::itself]: loop 0:
+    Source: 'src/views.rs', lines 195:4-198:5 -/
+@[rust_loop]
+def views.itself_loop
+  (count : Std.Usize) (out : alloc.vec.Vec Std.Usize) (i : Std.Usize) :
+  Result (alloc.vec.Vec Std.Usize)
+  := do
+  if i < count
+  then
+    let out1 ← alloc.vec.Vec.push out i
+    let i1 ← i + 1#usize
+    views.itself_loop count out1 i1
+  else ok out
+partial_fixpoint
+
+/-- [venation_core::views::itself]:
+    Source: 'src/views.rs', lines 192:0-200:1 -/
+@[reducible]
+def views.itself (count : Std.Usize) : Result (alloc.vec.Vec Std.Usize) := do
+  views.itself_loop count (alloc.vec.Vec.new Std.Usize) 0#usize
+
+/-- [venation_core::views::new_names]: loop 0:
+    Source: 'src/views.rs', lines 206:4-209:5 -/
+@[rust_loop]
+def views.new_names_loop
+  (moves : alloc.vec.Vec views.Move) (names : alloc.vec.Vec Std.Usize)
+  (i : Std.Usize) :
+  Result (alloc.vec.Vec Std.Usize)
+  := do
+  if i > 0#usize
+  then
+    let i1 ← i - 1#usize
+    let m ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice views.Move)
+        moves i1
+    let (_, index_mut_back) ←
+      alloc.vec.Vec.index_mut (core.slice.index.SliceIndexUsizeSlice Std.Usize)
+        names m.old
+    let names1 := index_mut_back m.new
+    views.new_names_loop moves names1 i1
+  else ok names
+partial_fixpoint
+
+/-- [venation_core::views::new_names]:
+    Source: 'src/views.rs', lines 203:0-211:1 -/
+def views.new_names
+  (count : Std.Usize) (moves : alloc.vec.Vec views.Move) :
+  Result (alloc.vec.Vec Std.Usize)
+  := do
+  let names ← views.itself count
+  let i := alloc.vec.Vec.len moves
+  views.new_names_loop moves names i
+
+/-- [venation_core::views::renamed]: loop 0:
+    Source: 'src/views.rs', lines 216:4-219:5 -/
+@[rust_loop]
+def views.renamed_loop
+  (ids : alloc.vec.Vec Std.Usize) (names : alloc.vec.Vec Std.Usize)
+  (out : alloc.vec.Vec Std.Usize) (i : Std.Usize) :
+  Result (alloc.vec.Vec Std.Usize)
+  := do
+  let i1 := alloc.vec.Vec.len ids
+  if i < i1
+  then
+    let i2 ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.Usize) ids
+        i
+    let i3 ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.Usize)
+        names i2
+    let out1 ← alloc.vec.Vec.push out i3
+    let i4 ← i + 1#usize
+    views.renamed_loop ids names out1 i4
+  else ok out
+partial_fixpoint
+
+/-- [venation_core::views::renamed]:
+    Source: 'src/views.rs', lines 213:0-221:1 -/
+@[reducible]
+def views.renamed
+  (ids : alloc.vec.Vec Std.Usize) (names : alloc.vec.Vec Std.Usize) :
+  Result (alloc.vec.Vec Std.Usize)
+  := do
+  views.renamed_loop ids names (alloc.vec.Vec.new Std.Usize) 0#usize
+
+/-- [venation_core::views::taken]: loop 0:
+    Source: 'src/views.rs', lines 227:4-232:5 -/
+@[rust_loop]
+def views.taken_loop
+  (moves : alloc.vec.Vec views.Move) (placed : alloc.vec.Vec Bool)
+  (out : alloc.vec.Vec Std.Usize) (i : Std.Usize) :
+  Result (alloc.vec.Vec Std.Usize)
+  := do
+  let i1 := alloc.vec.Vec.len moves
+  if i < i1
+  then
+    let m ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice views.Move)
+        moves i
+    let b ← calls.is_marked placed m.old
+    let out1 ← if b
+                 then alloc.vec.Vec.push out m.new
+                 else ok out
+    let i2 ← i + 1#usize
+    views.taken_loop moves placed out1 i2
+  else ok out
+partial_fixpoint
+
+/-- [venation_core::views::taken]:
+    Source: 'src/views.rs', lines 224:0-234:1 -/
+@[reducible]
+def views.taken
+  (moves : alloc.vec.Vec views.Move) (placed : alloc.vec.Vec Bool) :
+  Result (alloc.vec.Vec Std.Usize)
+  := do
+  views.taken_loop moves placed (alloc.vec.Vec.new Std.Usize) 0#usize
+
+/-- [venation_core::views::move_places]: loop 0:
+    Source: 'src/views.rs', lines 240:4-246:5 -/
+@[rust_loop]
+def views.move_places_loop
+  (places : alloc.vec.Vec views.Place) (taken : alloc.vec.Vec Bool)
+  (names : alloc.vec.Vec Std.Usize) (out : alloc.vec.Vec views.Place)
+  (i : Std.Usize) :
+  Result (alloc.vec.Vec views.Place)
+  := do
+  let i1 := alloc.vec.Vec.len places
+  if i < i1
+  then
+    let place ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice views.Place)
+        places i
+    let b ← calls.is_marked taken place.item
+    let out1 ←
+      if b
+      then ok out
+      else
+        do
+        let i2 ←
+          alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.Usize)
+            names place.item
+        alloc.vec.Vec.push out { place with item := i2 }
+    let i2 ← i + 1#usize
+    views.move_places_loop places taken names out1 i2
+  else ok out
+partial_fixpoint
+
+/-- [venation_core::views::move_places]:
+    Source: 'src/views.rs', lines 237:0-248:1 -/
+@[reducible]
+def views.move_places
+  (places : alloc.vec.Vec views.Place) (taken : alloc.vec.Vec Bool)
+  (names : alloc.vec.Vec Std.Usize) :
+  Result (alloc.vec.Vec views.Place)
+  := do
+  views.move_places_loop places taken names (alloc.vec.Vec.new views.Place)
+    0#usize
+
+/-- [venation_core::views::accept_rename]:
+    Source: 'src/views.rs', lines 251:0-282:1
+    Visibility: public -/
+def views.accept_rename
+  (count : Std.Usize) (exist : alloc.vec.Vec Std.Usize)
+  (moves : alloc.vec.Vec views.Move) (view : views.View) :
+  Result (Option views.View)
+  := do
+  let old ← views.old_ones moves
+  let new ← views.new_ones moves
+  let items ← views.items_of view.places
+  let b ← views.all_below exist count
+  if b
+  then
+    let b1 ← views.all_below old count
+    if b1
+    then
+      let b2 ← views.all_below new count
+      if b2
+      then
+        let b3 ← views.all_below view.known count
+        if b3
+        then
+          let b4 ← views.all_below view.hidden count
+          if b4
+          then
+            let b5 ← views.all_below items count
+            if b5
+            then
+              let b6 ← views.moves_ok count exist old new
+              if b6
+              then
+                let names ← views.new_names count moves
+                let v ← views.renamed view.known names
+                let known ← views.once count v
+                let v1 ← views.renamed view.hidden names
+                let hidden ← views.once count v1
+                let v2 ← views.mark count items
+                let v3 ← views.taken moves v2
+                let taken ← views.mark count v3
+                let places ← views.move_places view.places taken names
+                ok (some { known, hidden, places })
+              else ok none
+            else ok none
+          else ok none
+        else ok none
+      else ok none
+    else ok none
+  else ok none
+
+/-- [venation_core::views::larger]:
+    Source: 'src/views.rs', lines 284:0-290:1 -/
+def views.larger (a : Std.U32) (b : Std.U32) : Result Std.U32 := do
+  if a < b
+  then ok b
+  else ok a
+
+/-- [venation_core::views::fits]:
+    Source: 'src/views.rs', lines 293:0-295:1 -/
+def views.fits (pair : views.Pair) : Result Bool := do
+  let i ← views.larger pair.before pair.after
+  let i1 ← lift (UScalar.cast .U64 i)
+  let i2 ← lift (UScalar.cast .U64 pair.shared)
+  let i3 ← 2#u64 * i2
+  ok (i1 < i3)
+
+/-- [venation_core::views::comes_first]:
+    Source: 'src/views.rs', lines 299:0-314:1 -/
+def views.comes_first (a : views.Pair) (b : views.Pair) : Result Bool := do
+  let i ← lift (UScalar.cast .U64 a.shared)
+  let i1 ← views.larger b.before b.after
+  let i2 ← lift (UScalar.cast .U64 i1)
+  let of_a ← i * i2
+  let i3 ← lift (UScalar.cast .U64 b.shared)
+  let i4 ← views.larger a.before a.after
+  let i5 ← lift (UScalar.cast .U64 i4)
+  let of_b ← i3 * i5
+  if of_a != of_b
+  then ok (of_b < of_a)
+  else
+    if a.same_title != b.same_title
+    then ok a.same_title
+    else
+      if a.shared != b.shared
+      then ok (b.shared < a.shared)
+      else if a.old != b.old
+           then ok (a.old < b.old)
+           else ok (a.new <= b.new)
+
+/-- [venation_core::views::likely]: loop 0:
+    Source: 'src/views.rs', lines 319:4-324:5 -/
+@[rust_loop]
+def views.likely_loop
+  (pairs : alloc.vec.Vec views.Pair) (out : alloc.vec.Vec views.Pair)
+  (i : Std.Usize) :
+  Result (alloc.vec.Vec views.Pair)
+  := do
+  let i1 := alloc.vec.Vec.len pairs
+  if i < i1
+  then
+    let p ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice views.Pair)
+        pairs i
+    let b ← views.fits p
+    let out1 ← if b
+                 then alloc.vec.Vec.push out p
+                 else ok out
+    let i2 ← i + 1#usize
+    views.likely_loop pairs out1 i2
+  else ok out
+partial_fixpoint
+
+/-- [venation_core::views::likely]:
+    Source: 'src/views.rs', lines 316:0-326:1 -/
+@[reducible]
+def views.likely
+  (pairs : alloc.vec.Vec views.Pair) : Result (alloc.vec.Vec views.Pair) := do
+  views.likely_loop pairs (alloc.vec.Vec.new views.Pair) 0#usize
+
+/-- [venation_core::views::append]: loop 0:
+    Source: 'src/views.rs', lines 332:4-335:5 -/
+@[rust_loop]
+def views.append_loop
+  (second : alloc.vec.Vec views.Pair) (out : alloc.vec.Vec views.Pair)
+  (i : Std.Usize) :
+  Result (alloc.vec.Vec views.Pair)
+  := do
+  let i1 := alloc.vec.Vec.len second
+  if i < i1
+  then
+    let p ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice views.Pair)
+        second i
+    let out1 ← alloc.vec.Vec.push out p
+    let i2 ← i + 1#usize
+    views.append_loop second out1 i2
+  else ok out
+partial_fixpoint
+
+/-- [venation_core::views::append]:
+    Source: 'src/views.rs', lines 329:0-337:1 -/
+@[reducible]
+def views.append
+  (first : alloc.vec.Vec views.Pair) (second : alloc.vec.Vec views.Pair)
+  (start : Std.Usize) :
+  Result (alloc.vec.Vec views.Pair)
+  := do
+  views.append_loop second first start
+
+/-- [venation_core::views::merge]: loop 0:
+    Source: 'src/views.rs', lines 344:4-352:5 -/
+@[rust_loop]
+def views.merge_loop
+  (a : alloc.vec.Vec views.Pair) (b : alloc.vec.Vec views.Pair)
+  (out : alloc.vec.Vec views.Pair) (i : Std.Usize) (j : Std.Usize) :
+  Result ((alloc.vec.Vec views.Pair) × Std.Usize × Std.Usize)
+  := do
+  let i1 := alloc.vec.Vec.len a
+  if i < i1
+  then
+    let i2 := alloc.vec.Vec.len b
+    if j < i2
+    then
+      let p ←
+        alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice views.Pair)
+          a i
+      let p1 ←
+        alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice views.Pair)
+          b j
+      let b1 ← views.comes_first p p1
+      if b1
+      then
+        let out1 ← alloc.vec.Vec.push out p
+        let i3 ← i + 1#usize
+        views.merge_loop a b out1 i3 j
+      else
+        let out1 ← alloc.vec.Vec.push out p1
+        let j1 ← j + 1#usize
+        views.merge_loop a b out1 i j1
+    else ok (out, i, j)
+  else ok (out, i, j)
+partial_fixpoint
+
+/-- [venation_core::views::merge]:
+    Source: 'src/views.rs', lines 340:0-355:1 -/
+def views.merge
+  (a : alloc.vec.Vec views.Pair) (b : alloc.vec.Vec views.Pair) :
+  Result (alloc.vec.Vec views.Pair)
+  := do
+  let (out, i, j) ←
+    views.merge_loop a b (alloc.vec.Vec.new views.Pair) 0#usize 0#usize
+  let v ← views.append out a i
+  views.append v b j
+
+/-- [venation_core::views::sorted]:
+    Source: 'src/views.rs', lines 358:0-370:1 -/
+def views.sorted
+  (pairs : alloc.vec.Vec views.Pair) (start : Std.Usize) (size : Std.Usize) :
+  Result (alloc.vec.Vec views.Pair)
+  := do
+  if size = 0#usize
+  then ok (alloc.vec.Vec.new views.Pair)
+  else
+    if size = 1#usize
+    then
+      let p ←
+        alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice views.Pair)
+          pairs start
+      alloc.vec.Vec.push (alloc.vec.Vec.new views.Pair) p
+    else
+      let right ← size / 2#usize
+      let left ← size - right
+      let v ← views.sorted pairs start left
+      let i ← start + left
+      let v1 ← views.sorted pairs i right
+      views.merge v v1
+partial_fixpoint
+
+/-- [venation_core::views::has_either]: loop 0:
+    Source: 'src/views.rs', lines 375:4-385:1 -/
+@[rust_loop]
+def views.has_either_loop
+  (chosen : alloc.vec.Vec views.Pair) (pair : views.Pair) (i : Std.Usize) :
+  Result Bool
+  := do
+  let i1 := alloc.vec.Vec.len chosen
+  if i < i1
+  then
+    let p ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice views.Pair)
+        chosen i
+    if p.old = pair.old
+    then ok true
+    else
+      if p.new = pair.new
+      then ok true
+      else let i2 ← i + 1#usize
+           views.has_either_loop chosen pair i2
+  else ok false
+partial_fixpoint
+
+/-- [venation_core::views::has_either]:
+    Source: 'src/views.rs', lines 373:0-385:1 -/
+@[reducible]
+def views.has_either
+  (chosen : alloc.vec.Vec views.Pair) (pair : views.Pair) : Result Bool := do
+  views.has_either_loop chosen pair 0#usize
+
+/-- [venation_core::views::take_free]: loop 0:
+    Source: 'src/views.rs', lines 391:4-396:5 -/
+@[rust_loop]
+def views.take_free_loop
+  (pairs : alloc.vec.Vec views.Pair) (chosen : alloc.vec.Vec views.Pair)
+  (i : Std.Usize) :
+  Result (alloc.vec.Vec views.Pair)
+  := do
+  let i1 := alloc.vec.Vec.len pairs
+  if i < i1
+  then
+    let p ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice views.Pair)
+        pairs i
+    let b ← views.has_either chosen p
+    let chosen1 ← if b
+                    then ok chosen
+                    else alloc.vec.Vec.push chosen p
+    let i2 ← i + 1#usize
+    views.take_free_loop pairs chosen1 i2
+  else ok chosen
+partial_fixpoint
+
+/-- [venation_core::views::take_free]:
+    Source: 'src/views.rs', lines 388:0-398:1 -/
+@[reducible]
+def views.take_free
+  (pairs : alloc.vec.Vec views.Pair) : Result (alloc.vec.Vec views.Pair) := do
+  views.take_free_loop pairs (alloc.vec.Vec.new views.Pair) 0#usize
+
+/-- [venation_core::views::suggest_renames]:
+    Source: 'src/views.rs', lines 401:0-404:1
+    Visibility: public -/
+def views.suggest_renames
+  (pairs : alloc.vec.Vec views.Pair) : Result (alloc.vec.Vec views.Pair) := do
+  let likely ← views.likely pairs
+  let i := alloc.vec.Vec.len likely
+  let v ← views.sorted likely 0#usize i
+  views.take_free v
+
 end VenationCore

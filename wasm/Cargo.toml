@@ -1,0 +1,19 @@
+[package]
+name = "venation-wasm"
+version = "0.1.0"
+edition = "2021"
+description = "Venation's saved-view rules as WebAssembly, for canopy's web UI"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+venation = { path = "../venation" }
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

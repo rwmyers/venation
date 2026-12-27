@@ -8,7 +8,7 @@
 | --- | --- | --- | --- |
 | Whether a graph is valid | `Graph.lean` | Statement 1 | Proven, below |
 | Which targets a call or link gets, and whether it's certain | `Calls.lean` | Statements 2 and 3 | Proven, below |
-| Saved places, marks and renames | `Views.lean` | Statements 4 and 5 | To be proven, milestone 5 |
+| Saved places, marks and renames | `Views.lean` | Statements 4 and 5 | Proven, below |
 | Following a name to a class or method | `Lookup.lean` | Only that it finds what exists | Compared, below |
 
 The statements are in `Theorems.lean`. Statement 6, no crash and no endless loop, is part of every proof about the Rust.
@@ -27,6 +27,11 @@ All of it is proven. These are the theorems to read, in `verify/VenationVerify/`
 | `certain_call`, `certain_link` | Statement 2: when each is marked certain |
 | `virtual_guess` | Statement 3: a guessed virtual call lists every override |
 | `call_passes_the_check`, `targets_listed_once` | The targets it gives keep the graph check's rules for a call |
+| `open_view_spec`, `save_view_spec`, `accept_rename_spec`, `suggest_renames_spec`, in `Views.lean` | The four functions for saved views give the model's answer |
+| `save_keeps_places`, `rename_old_place_wins`, `rename_without_old_place`, `rename_moves_nothing_else`, `rename_forgets_the_old`, `suggestions_are_likely` | Statement 4: saved places survive |
+| `new_mark`, `gone_mark`, `save_clears_marks` | Statement 5: the marks are right |
+
+In `views.rs`, ids have to be below the count that the caller gives. If one isn't, the answer is `None`, and that's proven too. For a rename, `None` can also mean that an old id still exists or that two would end up as one.
 
 The other functions are private, and each has a theorem named after it that ends in `_spec`. `check` looks at the order of the ids first. The rest of `graph.rs` relies on that order, so it can't be called from outside.
 
@@ -41,7 +46,12 @@ The other functions are private, and each has a theorem named after it that ends
 | `lookup.rs` | Follows a name to a class or method | Classes and methods compared with the model. Fields, `hides`, `element` and `mentions` only through whole graphs |
 | `link.rs`, `link/body.rs` | Joins the facts, asks `core/` about each call and link, and builds the bodies | Compared with canopy's Python, below |
 | `graph.rs` | Writes `graph.json` in the layout Python uses | Compared with canopy's Python, below |
+| `views.rs` | Turns the names in a question about a saved view into numbers, and the answer back | Tested here, and by canopy's browser tests |
 | `main.rs` | The command and its exit codes | Tested, `link` on two small samples |
+
+`wasm/` passes text between JavaScript and `views.rs`. It has the only unsafe code, and canopy's web tests cover it.
+
+Canopy's TypeScript still decides which members of a renamed class belong together, by name, and where a new box goes. That's tested there, not proven.
 
 Three scripts do the comparing:
 

@@ -10,6 +10,7 @@ pub mod graph;
 mod json;
 pub mod link;
 pub mod lookup;
+pub mod views;
 
 /// Reads the facts that a scanner saved, links them, and gives the graph file's text.
 pub fn link_facts(text: &[u8]) -> Result<String, String> {
