@@ -2,7 +2,7 @@
 
 One JSON file holds the whole graph: what's in the code, and how it connects. Every scan rebuilds it.
 
-Two things check it. `schema/graph.schema.json` checks the shape of each entry. The rules below need the whole file, and `venation check` checks those.
+Two things check it. `schema/graph.schema.json` checks the shape of each entry. The rules below need the whole file. `venation check` checks both, and refuses a file where one object has the same key twice.
 
 ```json
 {

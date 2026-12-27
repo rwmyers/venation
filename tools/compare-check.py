@@ -49,7 +49,7 @@ def alter(graph, pick):
     spots = places(graph, [])
     holder, key = pick.choice(spots)
     old = holder[key]
-    match pick.randrange(10):
+    match pick.randrange(12):
         case 0:
             del holder[key]
         case 1:
@@ -76,6 +76,13 @@ def alter(graph, pick):
             if isinstance(bodies, dict) and bodies and ids:
                 moved = bodies.pop(pick.choice(list(bodies)))
                 bodies[str(pick.choice(ids))] = moved
+        case 7:
+            # A field, parameter or result whose type leads to some item.
+            key = pick.choice(["type", "type", "returns"])
+            holders = [h for h, k in spots if k in ("type", "kind") and isinstance(h, dict)]
+            ids = [h[k] for h, k in spots if k in ("id", "owner") and isinstance(h, dict)]
+            if holders and ids:
+                pick.choice(holders)[key] = {"text": "T", "item": pick.choice(ids)}
         case _:
             # Another value from a field with the same name, or any id for an id.
             ids = isinstance(old, str) and ":" in old
@@ -87,11 +94,14 @@ def make(job):
     """Writes some altered graphs, and says which ones the schema accepts."""
     folder, seed, count = job
     pick = random.Random(seed)
-    good = [json.loads(p.read_text()) for kind in ("good", "broken")
+    graphs = [json.loads(p.read_text()) for kind in ("good", "broken")
             for p in sorted((ROOT / "schema/examples" / kind).glob("*.json"))]
+    graphs = [g for g in graphs if g["format"] == "venation"]
+    # Half of them start from the largest one, which has every kind of step.
+    largest = max(graphs, key=lambda g: len(json.dumps(g)))
     made = []
     for n in range(count):
-        graph = copy.deepcopy(pick.choice([g for g in good if g["format"] == "venation"]))
+        graph = copy.deepcopy(pick.choice([largest, pick.choice(graphs)]))
         for _ in range(pick.choice([1, 1, 2, 3])):
             alter(graph, pick)
         path = f"{folder}/{seed}-{n}.json"
