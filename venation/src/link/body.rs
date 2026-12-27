@@ -17,7 +17,8 @@ pub struct Body<'b, 'a> {
 }
 
 /// What a name outside any object leads to.
-enum Outside {
+#[derive(Clone)]
+pub enum Outside {
     Functions(Vec<usize>),
     Classes(Vec<usize>),
 }
@@ -128,9 +129,9 @@ impl<'b, 'a> Body<'b, 'a> {
         std::iter::successors(self.me, |class| linker.classes[*class].owner)
     }
 
-    fn variable(&self, name: &Ref) -> Value<'a> {
+    fn variable(&self, name: &'a Ref) -> Value<'a> {
         let names = &self.linker.names;
-        let found = names.find(&name.candidates, &|full| names.variables.get(full).copied());
+        let found = names.find(&name.candidates, &self.linker.variables, &|full| names.variables.get(full).copied());
         found.map_or(Value::Nothing, |kind| Value::Typed { kind, me: None })
     }
 
@@ -225,9 +226,9 @@ impl<'b, 'a> Body<'b, 'a> {
     }
 
     /// A call to a function outside any class, or to a class, which makes an object.
-    fn free_or_new(&self, name: &Ref) -> Called<'a> {
+    fn free_or_new(&self, name: &'a Ref) -> Called<'a> {
         let linker = self.linker;
-        let found = linker.names.find(&name.candidates, &|full| match linker.free.get(full) {
+        let found = linker.names.find(&name.candidates, &linker.outside, &|full| match linker.free.get(full) {
             Some(functions) => Some(Outside::Functions(functions.clone())),
             None => linker.names.classes.get(full).cloned().map(Outside::Classes),
         });

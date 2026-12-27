@@ -7,8 +7,8 @@ mod body;
 
 use crate::facts::{self, Facts, FuncDecl, Owner, TypeDecl};
 use crate::graph::{self, Graph, Link, Sure};
-use crate::lookup::{self, Names, Reach, Value};
-use body::Body;
+use crate::lookup::{self, Memo, Names, Reach, Value};
+use body::{Body, Outside};
 use std::collections::{HashMap, HashSet};
 use venation_core::calls::{self, Found, Program, Reason};
 use venation_core::graph::Certainty;
@@ -83,6 +83,8 @@ struct Linker<'a> {
     by_id: Vec<usize>,
     position: Vec<usize>,
     links: Vec<Link>,
+    outside: Memo<'a, Outside>,
+    variables: Memo<'a, &'a facts::Type>,
 }
 
 /// Links the facts. The error says what's wrong with them.
@@ -177,6 +179,8 @@ impl<'a> Linker<'a> {
             by_id: Vec::new(),
             position: Vec::new(),
             links: Vec::new(),
+            outside: Memo::default(),
+            variables: Memo::default(),
         };
         linker.collect();
         linker.join_functions();

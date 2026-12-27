@@ -7,6 +7,7 @@
 //! A class is its position in the linker's list.
 
 use crate::facts::{Ref, Type};
+use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 
 /// An alias can make a name longer each time it's followed, so a search stops for good after
@@ -29,6 +30,17 @@ pub struct Names<'a> {
     pub variables: HashMap<&'a str, &'a Type>,
     /// The file each class is in.
     pub file_of: Vec<&'a str>,
+    /// Only used once the tables above are complete.
+    meanings: Memo<'a, Meaning<'a>>,
+}
+
+/// What searches for names have found, because the same names come up many times.
+pub struct Memo<'a, T>(RefCell<HashMap<&'a str, Option<T>>>);
+
+impl<T> Default for Memo<'_, T> {
+    fn default() -> Self {
+        Memo(RefCell::default())
+    }
 }
 
 /// A map that remembers the order its keys were added in.
@@ -71,6 +83,7 @@ fn last_part(full: &str) -> &str {
 }
 
 /// What a name can lead to.
+#[derive(Clone)]
 enum Meaning<'a> {
     Classes(Vec<usize>),
     /// An alias comes with its own name.
@@ -113,8 +126,21 @@ pub fn once<T: PartialEq>(items: impl IntoIterator<Item = T>) -> Vec<T> {
 
 impl<'a> Names<'a> {
     /// The first candidate that leads somewhere. Each one starts a new search.
-    pub fn find<T>(&self, candidates: &[String], lookup: &dyn Fn(&str) -> Option<T>) -> Option<T> {
-        candidates.iter().find_map(|name| self.follow(name, lookup, &mut HashSet::new()))
+    /// `memo` is for searches with this `lookup` only.
+    pub fn find<T: Clone>(
+        &self,
+        candidates: &'a [String],
+        memo: &Memo<'a, T>,
+        lookup: &dyn Fn(&str) -> Option<T>,
+    ) -> Option<T> {
+        candidates.iter().find_map(|name| {
+            if let Some(known) = memo.0.borrow().get(&**name) {
+                return known.clone();
+            }
+            let found = self.follow(name, lookup, &mut HashSet::new());
+            memo.0.borrow_mut().insert(name, found.clone());
+            found
+        })
     }
 
     /// Looks a full name up, going through aliases and globs.
@@ -148,8 +174,8 @@ impl<'a> Names<'a> {
         }
     }
 
-    fn meaning(&self, name: &Ref) -> Option<Meaning<'a>> {
-        self.find(&name.candidates, &|full| match self.classes.get(full) {
+    fn meaning(&self, name: &'a Ref) -> Option<Meaning<'a>> {
+        self.find(&name.candidates, &self.meanings, &|full| match self.classes.get(full) {
             Some(classes) => Some(Meaning::Classes(classes.clone())),
             None => self.alias(full),
         })
@@ -160,7 +186,7 @@ impl<'a> Names<'a> {
     }
 
     /// The type that a name is an alias for, if it's one.
-    fn alias_of(&self, kind: &Type) -> Option<&'a Type> {
+    fn alias_of(&self, kind: &'a Type) -> Option<&'a Type> {
         match self.meaning(kind.name.as_ref()?)? {
             Meaning::Alias(_, kind) => Some(kind),
             Meaning::Classes(_) => None,
