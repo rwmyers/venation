@@ -20,185 +20,676 @@ set_option maxRecDepth 2048
 
 namespace VenationCore
 
-/-- [venation_core::Link]
-    Source: 'src/lib.rs', lines 13:0-16:1
-    Visibility: public -/
-structure Link where
-  source : Std.U32
-  target : Std.U32
-
-/-- [venation_core::Place]
-    Source: 'src/lib.rs', lines 20:0-23:1
-    Visibility: public -/
-structure Place where
-  item : Std.U32
-  row : Std.U32
-
-/-- [venation_core::Verdict]
-    Source: 'src/lib.rs', lines 26:0-32:1
+/-- [venation_core::graph::Kind]
+    Source: 'src/graph.rs', lines 7:0-12:1
     Visibility: public -/
 @[discriminant isize]
-inductive Verdict where
-| Valid : Verdict
-| IdsNotInOrder : Verdict
-| BrokenLink : Std.Usize → Verdict
+inductive graph.Kind where
+| Class : graph.Kind
+| Field : graph.Kind
+| Method : graph.Kind
+| Function : graph.Kind
 
-/-- [venation_core::ids_in_order]: loop 0:
-    Source: 'src/lib.rs', lines 37:4-44:1
+/-- [venation_core::graph::Certainty]
+    Source: 'src/graph.rs', lines 14:0-18:1
     Visibility: public -/
+@[discriminant isize]
+inductive graph.Certainty where
+| Certain : graph.Certainty
+| Guessed : graph.Certainty
+| Unknown : graph.Certainty
+
+/-- [venation_core::graph::LinkKind]
+    Source: 'src/graph.rs', lines 20:0-24:1
+    Visibility: public -/
+@[discriminant isize]
+inductive graph.LinkKind where
+| Inherits : graph.LinkKind
+| Implements : graph.LinkKind
+| Uses : graph.LinkKind
+
+/-- [venation_core::graph::Item]
+    Source: 'src/graph.rs', lines 26:0-35:1
+    Visibility: public -/
+structure graph.Item where
+  id : Std.U32
+  kind : graph.Kind
+  owner : Option Std.U32
+  types : alloc.vec.Vec Std.U32
+  files : alloc.vec.Vec Std.U32
+
+/-- [venation_core::graph::Link]
+    Source: 'src/graph.rs', lines 37:0-46:1
+    Visibility: public -/
+structure graph.Link where
+  kind : graph.LinkKind
+  source : Std.U32
+  target : Option Std.U32
+  via : Option Std.U32
+  certainty : graph.Certainty
+  reason : Bool
+
+/-- [venation_core::graph::Call]
+    Source: 'src/graph.rs', lines 48:0-52:1
+    Visibility: public -/
+structure graph.Call where
+  targets : alloc.vec.Vec Std.U32
+  certainty : graph.Certainty
+  reason : Bool
+
+/-- [venation_core::graph::Body]
+    Source: 'src/graph.rs', lines 55:0-58:1
+    Visibility: public -/
+structure graph.Body where
+  owner : Std.U32
+  calls : alloc.vec.Vec graph.Call
+
+/-- [venation_core::graph::Graph]
+    Source: 'src/graph.rs', lines 60:0-67:1
+    Visibility: public -/
+structure graph.Graph where
+  files : alloc.vec.Vec Std.U32
+  items : alloc.vec.Vec graph.Item
+  links : alloc.vec.Vec graph.Link
+  bodies : alloc.vec.Vec graph.Body
+
+/-- [venation_core::graph::Rule]
+    Source: 'src/graph.rs', lines 69:0-85:1
+    Visibility: public -/
+@[discriminant isize]
+inductive graph.Rule where
+| RepeatedId : graph.Rule
+| OwnerNotAClass : graph.Rule
+| OwnerIsItself : graph.Rule
+| TypeNotAClass : graph.Rule
+| FileNotListed : graph.Rule
+| SourceWrong : graph.Rule
+| TargetNotAClass : graph.Rule
+| ViaNotAField : graph.Rule
+| ViaOfAnotherClass : graph.Rule
+| BodyWithoutFunction : graph.Rule
+| CallTargetWrong : graph.Rule
+| CertainNotOne : graph.Rule
+| GuessedWithoutTarget : graph.Rule
+| GuessedWithoutReason : graph.Rule
+| UnknownWithTarget : graph.Rule
+
+/-- [venation_core::graph::Spot]
+    Source: 'src/graph.rs', lines 88:0-94:1
+    Visibility: public -/
+@[discriminant isize]
+inductive graph.Spot where
+| Item : Std.Usize → graph.Spot
+| Link : Std.Usize → graph.Spot
+| Body : Std.Usize → graph.Spot
+| Call : Std.Usize → Std.Usize → graph.Spot
+
+/-- [venation_core::graph::Problem]
+    Source: 'src/graph.rs', lines 96:0-99:1
+    Visibility: public -/
+structure graph.Problem where
+  rule : graph.Rule
+  spot : graph.Spot
+
+/-- [venation_core::graph::first_out_of_order]: loop 0:
+    Source: 'src/graph.rs', lines 104:4-111:1 -/
 @[rust_loop]
-def ids_in_order_loop
-  (ids : alloc.vec.Vec Std.U32) (i : Std.Usize) : Result Bool := do
-  let i1 := alloc.vec.Vec.len ids
+def graph.first_out_of_order_loop
+  (items : alloc.vec.Vec graph.Item) (i : Std.Usize) :
+  Result (Option Std.Usize)
+  := do
+  let i1 := alloc.vec.Vec.len items
   if i < i1
   then
     let i2 ← i - 1#usize
     let i3 ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U32) ids
-        i2
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice graph.Item)
+        items i2
     let i4 ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U32) ids i
-    if i3 >= i4
-    then ok false
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice graph.Item)
+        items i
+    if i3.id >= i4.id
+    then ok (some i)
     else let i5 ← i + 1#usize
-         ids_in_order_loop ids i5
-  else ok true
+         graph.first_out_of_order_loop items i5
+  else ok none
 partial_fixpoint
 
-/-- [venation_core::ids_in_order]:
-    Source: 'src/lib.rs', lines 35:0-44:1
-    Visibility: public -/
+/-- [venation_core::graph::first_out_of_order]:
+    Source: 'src/graph.rs', lines 102:0-111:1 -/
 @[reducible]
-def ids_in_order (ids : alloc.vec.Vec Std.U32) : Result Bool := do
-  ids_in_order_loop ids 1#usize
+def graph.first_out_of_order
+  (items : alloc.vec.Vec graph.Item) : Result (Option Std.Usize) := do
+  graph.first_out_of_order_loop items 1#usize
 
-/-- [venation_core::has_id]: loop 0:
-    Source: 'src/lib.rs', lines 50:4-63:1
-    Visibility: public -/
+/-- [venation_core::graph::find_item]: loop 0:
+    Source: 'src/graph.rs', lines 117:4-130:1 -/
 @[rust_loop]
-def has_id_loop
-  (ids : alloc.vec.Vec Std.U32) (id : Std.U32) (low : Std.Usize)
+def graph.find_item_loop
+  (items : alloc.vec.Vec graph.Item) (id : Std.U32) (low : Std.Usize)
   (high : Std.Usize) :
-  Result Bool
+  Result (Option Std.Usize)
   := do
   if low < high
   then
     let i ← high - low
     let i1 ← i / 2#usize
     let middle ← low + i1
-    let found ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U32) ids
-        middle
-    if found = id
-    then ok true
+    let i2 ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice graph.Item)
+        items middle
+    if i2.id = id
+    then ok (some middle)
     else
-      if found < id
-      then let low1 ← middle + 1#usize
-           has_id_loop ids id low1 high
-      else has_id_loop ids id low middle
+      if i2.id < id
+      then
+        let low1 ← middle + 1#usize
+        graph.find_item_loop items id low1 high
+      else graph.find_item_loop items id low middle
+  else ok none
+partial_fixpoint
+
+/-- [venation_core::graph::find_item]:
+    Source: 'src/graph.rs', lines 114:0-130:1 -/
+def graph.find_item
+  (items : alloc.vec.Vec graph.Item) (id : Std.U32) :
+  Result (Option Std.Usize)
+  := do
+  let high := alloc.vec.Vec.len items
+  graph.find_item_loop items id 0#usize high
+
+/-- [venation_core::graph::is_class]:
+    Source: 'src/graph.rs', lines 132:0-140:1 -/
+def graph.is_class
+  (items : alloc.vec.Vec graph.Item) (id : Std.U32) : Result Bool := do
+  let o ← graph.find_item items id
+  match o with
+  | none => ok false
+  | some i =>
+    let i1 ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice graph.Item)
+        items i
+    match i1.kind with
+    | graph.Kind.Class => ok true
+    | graph.Kind.Field => ok false
+    | graph.Kind.Method => ok false
+    | graph.Kind.Function => ok false
+
+/-- [venation_core::graph::is_field]:
+    Source: 'src/graph.rs', lines 142:0-150:1 -/
+def graph.is_field
+  (items : alloc.vec.Vec graph.Item) (id : Std.U32) : Result Bool := do
+  let o ← graph.find_item items id
+  match o with
+  | none => ok false
+  | some i =>
+    let i1 ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice graph.Item)
+        items i
+    match i1.kind with
+    | graph.Kind.Class => ok false
+    | graph.Kind.Field => ok true
+    | graph.Kind.Method => ok false
+    | graph.Kind.Function => ok false
+
+/-- [venation_core::graph::is_callable]:
+    Source: 'src/graph.rs', lines 153:0-162:1 -/
+def graph.is_callable
+  (items : alloc.vec.Vec graph.Item) (id : Std.U32) : Result Bool := do
+  let o ← graph.find_item items id
+  match o with
+  | none => ok false
+  | some i =>
+    let i1 ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice graph.Item)
+        items i
+    match i1.kind with
+    | graph.Kind.Class => ok false
+    | graph.Kind.Field => ok false
+    | graph.Kind.Method => ok true
+    | graph.Kind.Function => ok true
+
+/-- [venation_core::graph::is_class_or_function]:
+    Source: 'src/graph.rs', lines 164:0-173:1 -/
+def graph.is_class_or_function
+  (items : alloc.vec.Vec graph.Item) (id : Std.U32) : Result Bool := do
+  let o ← graph.find_item items id
+  match o with
+  | none => ok false
+  | some i =>
+    let i1 ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice graph.Item)
+        items i
+    match i1.kind with
+    | graph.Kind.Class => ok true
+    | graph.Kind.Field => ok false
+    | graph.Kind.Method => ok false
+    | graph.Kind.Function => ok true
+
+/-- [venation_core::graph::is_field_of]:
+    Source: 'src/graph.rs', lines 176:0-187:1 -/
+def graph.is_field_of
+  (items : alloc.vec.Vec graph.Item) (owner : Std.U32) (field : Std.U32) :
+  Result Bool
+  := do
+  let o ← graph.find_item items field
+  match o with
+  | none => ok false
+  | some i =>
+    let i1 ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice graph.Item)
+        items i
+    match i1.kind with
+    | graph.Kind.Class => ok false
+    | graph.Kind.Field =>
+      match i1.owner with
+      | none => ok false
+      | some o1 => ok (o1 = owner)
+    | graph.Kind.Method => ok false
+    | graph.Kind.Function => ok false
+
+/-- [venation_core::graph::all_classes]: loop 0:
+    Source: 'src/graph.rs', lines 191:4-198:1 -/
+@[rust_loop]
+def graph.all_classes_loop
+  (items : alloc.vec.Vec graph.Item) (ids : alloc.vec.Vec Std.U32)
+  (i : Std.Usize) :
+  Result Bool
+  := do
+  let i1 := alloc.vec.Vec.len ids
+  if i < i1
+  then
+    let i2 ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U32) ids i
+    let b ← graph.is_class items i2
+    if b
+    then let i3 ← i + 1#usize
+         graph.all_classes_loop items ids i3
+    else ok false
+  else ok true
+partial_fixpoint
+
+/-- [venation_core::graph::all_classes]:
+    Source: 'src/graph.rs', lines 189:0-198:1 -/
+@[reducible]
+def graph.all_classes
+  (items : alloc.vec.Vec graph.Item) (ids : alloc.vec.Vec Std.U32) :
+  Result Bool
+  := do
+  graph.all_classes_loop items ids 0#usize
+
+/-- [venation_core::graph::all_callable]: loop 0:
+    Source: 'src/graph.rs', lines 202:4-209:1 -/
+@[rust_loop]
+def graph.all_callable_loop
+  (items : alloc.vec.Vec graph.Item) (ids : alloc.vec.Vec Std.U32)
+  (i : Std.Usize) :
+  Result Bool
+  := do
+  let i1 := alloc.vec.Vec.len ids
+  if i < i1
+  then
+    let i2 ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U32) ids i
+    let b ← graph.is_callable items i2
+    if b
+    then let i3 ← i + 1#usize
+         graph.all_callable_loop items ids i3
+    else ok false
+  else ok true
+partial_fixpoint
+
+/-- [venation_core::graph::all_callable]:
+    Source: 'src/graph.rs', lines 200:0-209:1 -/
+@[reducible]
+def graph.all_callable
+  (items : alloc.vec.Vec graph.Item) (ids : alloc.vec.Vec Std.U32) :
+  Result Bool
+  := do
+  graph.all_callable_loop items ids 0#usize
+
+/-- [venation_core::graph::is_listed]: loop 0:
+    Source: 'src/graph.rs', lines 213:4-220:1 -/
+@[rust_loop]
+def graph.is_listed_loop
+  (files : alloc.vec.Vec Std.U32) (file : Std.U32) (i : Std.Usize) :
+  Result Bool
+  := do
+  let i1 := alloc.vec.Vec.len files
+  if i < i1
+  then
+    let i2 ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U32) files
+        i
+    if i2 = file
+    then ok true
+    else let i3 ← i + 1#usize
+         graph.is_listed_loop files file i3
   else ok false
 partial_fixpoint
 
-/-- [venation_core::has_id]:
-    Source: 'src/lib.rs', lines 47:0-63:1
-    Visibility: public -/
-def has_id (ids : alloc.vec.Vec Std.U32) (id : Std.U32) : Result Bool := do
-  let high := alloc.vec.Vec.len ids
-  has_id_loop ids id 0#usize high
+/-- [venation_core::graph::is_listed]:
+    Source: 'src/graph.rs', lines 211:0-220:1 -/
+@[reducible]
+def graph.is_listed
+  (files : alloc.vec.Vec Std.U32) (file : Std.U32) : Result Bool := do
+  graph.is_listed_loop files file 0#usize
 
-/-- [venation_core::link_ok]:
-    Source: 'src/lib.rs', lines 66:0-68:1
-    Visibility: public -/
-def link_ok (ids : alloc.vec.Vec Std.U32) (link : Link) : Result Bool := do
-  let b ← has_id ids link.source
-  if b
-  then has_id ids link.target
-  else ok false
-
-/-- [venation_core::first_broken_link]: loop 0:
-    Source: 'src/lib.rs', lines 73:4-80:1
-    Visibility: public -/
+/-- [venation_core::graph::all_listed]: loop 0:
+    Source: 'src/graph.rs', lines 224:4-231:1 -/
 @[rust_loop]
-def first_broken_link_loop
-  (ids : alloc.vec.Vec Std.U32) (links : alloc.vec.Vec Link) (i : Std.Usize) :
-  Result (Option Std.Usize)
+def graph.all_listed_loop
+  (files : alloc.vec.Vec Std.U32) (wanted : alloc.vec.Vec Std.U32)
+  (i : Std.Usize) :
+  Result Bool
+  := do
+  let i1 := alloc.vec.Vec.len wanted
+  if i < i1
+  then
+    let i2 ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U32)
+        wanted i
+    let b ← graph.is_listed files i2
+    if b
+    then let i3 ← i + 1#usize
+         graph.all_listed_loop files wanted i3
+    else ok false
+  else ok true
+partial_fixpoint
+
+/-- [venation_core::graph::all_listed]:
+    Source: 'src/graph.rs', lines 222:0-231:1 -/
+@[reducible]
+def graph.all_listed
+  (files : alloc.vec.Vec Std.U32) (wanted : alloc.vec.Vec Std.U32) :
+  Result Bool
+  := do
+  graph.all_listed_loop files wanted 0#usize
+
+/-- [venation_core::graph::certainty_problem]:
+    Source: 'src/graph.rs', lines 233:0-259:1 -/
+def graph.certainty_problem
+  (certainty : graph.Certainty) (targets : Std.Usize) (reason : Bool) :
+  Result (Option graph.Rule)
+  := do
+  match certainty with
+  | graph.Certainty.Certain =>
+    if targets = 1#usize
+    then ok none
+    else ok (some graph.Rule.CertainNotOne)
+  | graph.Certainty.Guessed =>
+    if targets = 0#usize
+    then ok (some graph.Rule.GuessedWithoutTarget)
+    else if reason
+         then ok none
+         else ok (some graph.Rule.GuessedWithoutReason)
+  | graph.Certainty.Unknown =>
+    if targets = 0#usize
+    then ok none
+    else ok (some graph.Rule.UnknownWithTarget)
+
+/-- [venation_core::graph::owner_problem]:
+    Source: 'src/graph.rs', lines 261:0-274:1 -/
+def graph.owner_problem
+  (items : alloc.vec.Vec graph.Item) (item : graph.Item) :
+  Result (Option graph.Rule)
+  := do
+  match item.owner with
+  | none => ok none
+  | some owner =>
+    let b ← graph.is_class items owner
+    if b
+    then
+      if owner = item.id
+      then ok (some graph.Rule.OwnerIsItself)
+      else ok none
+    else ok (some graph.Rule.OwnerNotAClass)
+
+/-- [venation_core::graph::item_problem]:
+    Source: 'src/graph.rs', lines 276:0-289:1 -/
+def graph.item_problem
+  (g : graph.Graph) (item : graph.Item) : Result (Option graph.Rule) := do
+  let o ← graph.owner_problem g.items item
+  match o with
+  | none =>
+    let b ← graph.all_classes g.items item.types
+    if b
+    then
+      let b1 ← graph.all_listed g.files item.files
+      if b1
+      then ok none
+      else ok (some graph.Rule.FileNotListed)
+    else ok (some graph.Rule.TypeNotAClass)
+  | some _ => ok o
+
+/-- [venation_core::graph::source_ok]:
+    Source: 'src/graph.rs', lines 292:0-298:1 -/
+def graph.source_ok
+  (items : alloc.vec.Vec graph.Item) (link : graph.Link) : Result Bool := do
+  match link.kind with
+  | graph.LinkKind.Inherits => graph.is_class items link.source
+  | graph.LinkKind.Implements => graph.is_class items link.source
+  | graph.LinkKind.Uses => graph.is_class_or_function items link.source
+
+/-- [venation_core::graph::target_ok]:
+    Source: 'src/graph.rs', lines 300:0-305:1 -/
+def graph.target_ok
+  (items : alloc.vec.Vec graph.Item) (link : graph.Link) : Result Bool := do
+  match link.target with
+  | none => ok true
+  | some target => graph.is_class items target
+
+/-- [venation_core::graph::via_problem]:
+    Source: 'src/graph.rs', lines 307:0-320:1 -/
+def graph.via_problem
+  (items : alloc.vec.Vec graph.Item) (link : graph.Link) :
+  Result (Option graph.Rule)
+  := do
+  match link.via with
+  | none => ok none
+  | some via =>
+    let b ← graph.is_field items via
+    if b
+    then
+      let b1 ← graph.is_field_of items link.source via
+      if b1
+      then ok none
+      else ok (some graph.Rule.ViaOfAnotherClass)
+    else ok (some graph.Rule.ViaNotAField)
+
+/-- [venation_core::graph::link_problem]:
+    Source: 'src/graph.rs', lines 322:0-339:1 -/
+def graph.link_problem
+  (items : alloc.vec.Vec graph.Item) (link : graph.Link) :
+  Result (Option graph.Rule)
+  := do
+  let b ← graph.source_ok items link
+  if b
+  then
+    let b1 ← graph.target_ok items link
+    if b1
+    then
+      let o ← graph.via_problem items link
+      match o with
+      | none =>
+        let targets ←
+          match link.target with
+          | none => ok 0#usize
+          | some _ => ok 1#usize
+        graph.certainty_problem link.certainty targets link.reason
+      | some _ => ok o
+    else ok (some graph.Rule.TargetNotAClass)
+  else ok (some graph.Rule.SourceWrong)
+
+/-- [venation_core::graph::call_problem]:
+    Source: 'src/graph.rs', lines 341:0-346:1 -/
+def graph.call_problem
+  (items : alloc.vec.Vec graph.Item) (call : graph.Call) :
+  Result (Option graph.Rule)
+  := do
+  let b ← graph.all_callable items call.targets
+  if b
+  then
+    let i := alloc.vec.Vec.len call.targets
+    graph.certainty_problem call.certainty i call.reason
+  else ok (some graph.Rule.CallTargetWrong)
+
+/-- [venation_core::graph::first_item_problem]: loop 0:
+    Source: 'src/graph.rs', lines 350:4-357:1 -/
+@[rust_loop]
+def graph.first_item_problem_loop
+  (g : graph.Graph) (i : Std.Usize) : Result (Option graph.Problem) := do
+  let i1 := alloc.vec.Vec.len g.items
+  if i < i1
+  then
+    let i2 ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice graph.Item)
+        g.items i
+    let o ← graph.item_problem g i2
+    match o with
+    | none => let i3 ← i + 1#usize
+              graph.first_item_problem_loop g i3
+    | some rule => ok (some { rule, spot := (graph.Spot.Item i) })
+  else ok none
+partial_fixpoint
+
+/-- [venation_core::graph::first_item_problem]:
+    Source: 'src/graph.rs', lines 348:0-357:1 -/
+@[reducible]
+def graph.first_item_problem
+  (g : graph.Graph) : Result (Option graph.Problem) := do
+  graph.first_item_problem_loop g 0#usize
+
+/-- [venation_core::graph::first_link_problem]: loop 0:
+    Source: 'src/graph.rs', lines 361:4-368:1 -/
+@[rust_loop]
+def graph.first_link_problem_loop
+  (items : alloc.vec.Vec graph.Item) (links : alloc.vec.Vec graph.Link)
+  (i : Std.Usize) :
+  Result (Option graph.Problem)
   := do
   let i1 := alloc.vec.Vec.len links
   if i < i1
   then
     let l ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Link) links i
-    let b ← link_ok ids l
-    if b
-    then let i2 ← i + 1#usize
-         first_broken_link_loop ids links i2
-    else ok (some i)
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice graph.Link)
+        links i
+    let o ← graph.link_problem items l
+    match o with
+    | none =>
+      let i2 ← i + 1#usize
+      graph.first_link_problem_loop items links i2
+    | some rule => ok (some { rule, spot := (graph.Spot.Link i) })
   else ok none
 partial_fixpoint
 
-/-- [venation_core::first_broken_link]:
-    Source: 'src/lib.rs', lines 71:0-80:1
-    Visibility: public -/
+/-- [venation_core::graph::first_link_problem]:
+    Source: 'src/graph.rs', lines 359:0-368:1 -/
 @[reducible]
-def first_broken_link
-  (ids : alloc.vec.Vec Std.U32) (links : alloc.vec.Vec Link) :
-  Result (Option Std.Usize)
+def graph.first_link_problem
+  (items : alloc.vec.Vec graph.Item) (links : alloc.vec.Vec graph.Link) :
+  Result (Option graph.Problem)
   := do
-  first_broken_link_loop ids links 0#usize
+  graph.first_link_problem_loop items links 0#usize
 
-/-- [venation_core::check]:
-    Source: 'src/lib.rs', lines 83:0-91:1
-    Visibility: public -/
-def check
-  (ids : alloc.vec.Vec Std.U32) (links : alloc.vec.Vec Link) :
-  Result Verdict
-  := do
-  let b ← ids_in_order ids
-  if b
-  then
-    let o ← first_broken_link ids links
-    match o with
-    | none => ok Verdict.Valid
-    | some i => ok (Verdict.BrokenLink i)
-  else ok Verdict.IdsNotInOrder
-
-/-- [venation_core::keep_places]: loop 0:
-    Source: 'src/lib.rs', lines 101:4-108:5
-    Visibility: public -/
+/-- [venation_core::graph::first_call_problem]: loop 0:
+    Source: 'src/graph.rs', lines 373:4-380:1 -/
 @[rust_loop]
-def keep_places_loop
-  (ids : alloc.vec.Vec Std.U32) (places : alloc.vec.Vec Place)
-  (kept : alloc.vec.Vec Place) (i : Std.Usize) :
-  Result (alloc.vec.Vec Place)
+def graph.first_call_problem_loop
+  (items : alloc.vec.Vec graph.Item) (calls : alloc.vec.Vec graph.Call)
+  (body : Std.Usize) (i : Std.Usize) :
+  Result (Option graph.Problem)
   := do
-  let i1 := alloc.vec.Vec.len places
+  let i1 := alloc.vec.Vec.len calls
   if i < i1
   then
-    let p ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Place) places
-        i
-    let b ← has_id ids p.item
-    let kept1 ←
-      if b
-      then alloc.vec.Vec.push kept { p with row := p.row }
-      else ok kept
-    let i2 ← i + 1#usize
-    keep_places_loop ids places kept1 i2
-  else ok kept
+    let c ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice graph.Call)
+        calls i
+    let o ← graph.call_problem items c
+    match o with
+    | none =>
+      let i2 ← i + 1#usize
+      graph.first_call_problem_loop items calls body i2
+    | some rule => ok (some { rule, spot := (graph.Spot.Call body i) })
+  else ok none
 partial_fixpoint
 
-/-- [venation_core::keep_places]:
-    Source: 'src/lib.rs', lines 95:0-110:1
-    Visibility: public -/
-def keep_places
-  (ids : alloc.vec.Vec Std.U32) (places : alloc.vec.Vec Place) :
-  Result (Option (alloc.vec.Vec Place))
+/-- [venation_core::graph::first_call_problem]:
+    Source: 'src/graph.rs', lines 371:0-380:1 -/
+@[reducible]
+def graph.first_call_problem
+  (items : alloc.vec.Vec graph.Item) (calls : alloc.vec.Vec graph.Call)
+  (body : Std.Usize) :
+  Result (Option graph.Problem)
   := do
-  let b ← ids_in_order ids
+  graph.first_call_problem_loop items calls body 0#usize
+
+/-- [venation_core::graph::body_problem]:
+    Source: 'src/graph.rs', lines 382:0-388:1 -/
+def graph.body_problem
+  (items : alloc.vec.Vec graph.Item) (body : graph.Body) (position : Std.Usize)
+  :
+  Result (Option graph.Problem)
+  := do
+  let b ← graph.is_callable items body.owner
   if b
+  then graph.first_call_problem items body.calls position
+  else
+    ok (some
+      {
+        rule := graph.Rule.BodyWithoutFunction,
+        spot := (graph.Spot.Body position)
+      })
+
+/-- [venation_core::graph::first_body_problem]: loop 0:
+    Source: 'src/graph.rs', lines 392:4-399:1 -/
+@[rust_loop]
+def graph.first_body_problem_loop
+  (items : alloc.vec.Vec graph.Item) (bodies : alloc.vec.Vec graph.Body)
+  (i : Std.Usize) :
+  Result (Option graph.Problem)
+  := do
+  let i1 := alloc.vec.Vec.len bodies
+  if i < i1
   then
-    let kept ← keep_places_loop ids places (alloc.vec.Vec.new Place) 0#usize
-    ok (some kept)
+    let b ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice graph.Body)
+        bodies i
+    let o ← graph.body_problem items b i
+    match o with
+    | none =>
+      let i2 ← i + 1#usize
+      graph.first_body_problem_loop items bodies i2
+    | some _ => ok o
   else ok none
+partial_fixpoint
+
+/-- [venation_core::graph::first_body_problem]:
+    Source: 'src/graph.rs', lines 390:0-399:1 -/
+@[reducible]
+def graph.first_body_problem
+  (items : alloc.vec.Vec graph.Item) (bodies : alloc.vec.Vec graph.Body) :
+  Result (Option graph.Problem)
+  := do
+  graph.first_body_problem_loop items bodies 0#usize
+
+/-- [venation_core::graph::check]:
+    Source: 'src/graph.rs', lines 403:0-414:1
+    Visibility: public -/
+def graph.check (g : graph.Graph) : Result (Option graph.Problem) := do
+  let o ← graph.first_out_of_order g.items
+  match o with
+  | none =>
+    let o1 ← graph.first_item_problem g
+    match o1 with
+    | none =>
+      let o2 ← graph.first_link_problem g.items g.links
+      match o2 with
+      | none => graph.first_body_problem g.items g.bodies
+      | some _ => ok o2
+    | some _ => ok o1
+  | some i =>
+    ok (some { rule := graph.Rule.RepeatedId, spot := (graph.Spot.Item i) })
 
 end VenationCore
