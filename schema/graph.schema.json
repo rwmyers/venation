@@ -1,0 +1,170 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "venation graph file, version 1",
+  "description": "The shape of each entry. FORMAT.md has the rules that need the whole file. Fields that aren't listed here are allowed, and readers skip them.",
+  "type": "object",
+  "required": ["format", "version", "project", "files", "items", "links", "bodies"],
+  "properties": {
+    "format": { "const": "venation" },
+    "version": { "const": 1 },
+    "project": { "$ref": "#/$defs/text" },
+    "commit": { "$ref": "#/$defs/text" },
+    "files": { "type": "array", "items": { "$ref": "#/$defs/file" } },
+    "items": { "type": "array", "items": { "$ref": "#/$defs/item" } },
+    "links": { "type": "array", "items": { "$ref": "#/$defs/link" } },
+    "bodies": {
+      "type": "object",
+      "propertyNames": { "$ref": "#/$defs/id" },
+      "additionalProperties": { "$ref": "#/$defs/steps" }
+    }
+  },
+  "$defs": {
+    "text": { "type": "string", "minLength": 1 },
+    "line": { "type": "integer", "minimum": 1 },
+    "id": { "type": "string", "pattern": "^[a-z0-9_]+:.+" },
+    "path": { "type": "string", "pattern": "^[^/]", "not": { "pattern": "(^|/)\\.\\.(/|$)" } },
+    "visibility": { "enum": ["public", "protected", "private"] },
+    "certainty": { "enum": ["certain", "guessed", "unknown"] },
+    "why": { "enum": ["virtual", "several", "ending", "generic"] },
+    "file": {
+      "type": "object",
+      "required": ["path", "language", "parse_errors"],
+      "properties": {
+        "path": { "$ref": "#/$defs/path" },
+        "language": { "$ref": "#/$defs/text" },
+        "parse_errors": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "place": {
+      "type": "object",
+      "required": ["file", "line", "role"],
+      "properties": {
+        "file": { "$ref": "#/$defs/path" },
+        "line": { "$ref": "#/$defs/line" },
+        "end": { "$ref": "#/$defs/line" },
+        "role": { "enum": ["declaration", "definition"] }
+      }
+    },
+    "type": {
+      "type": "object",
+      "required": ["text"],
+      "properties": { "text": { "$ref": "#/$defs/text" }, "item": { "$ref": "#/$defs/id" } }
+    },
+    "param": {
+      "type": "object",
+      "required": ["type"],
+      "properties": { "name": { "$ref": "#/$defs/text" }, "type": { "$ref": "#/$defs/type" } }
+    },
+    "item": {
+      "type": "object",
+      "required": ["id", "kind", "name", "at"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "kind": { "enum": ["class", "field", "method", "function"] },
+        "name": { "$ref": "#/$defs/text" },
+        "at": { "type": "array", "items": { "$ref": "#/$defs/place" }, "minItems": 1 },
+        "owner": { "$ref": "#/$defs/id" },
+        "namespace": { "$ref": "#/$defs/text" },
+        "visibility": { "$ref": "#/$defs/visibility" },
+        "form": { "$ref": "#/$defs/text" },
+        "type": { "$ref": "#/$defs/type" },
+        "params": { "type": "array", "items": { "$ref": "#/$defs/param" } },
+        "returns": { "$ref": "#/$defs/type" },
+        "virtual": { "type": "boolean" },
+        "abstract": { "type": "boolean" },
+        "static": { "type": "boolean" }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "kind": { "const": "field" } } },
+          "then": { "required": ["owner", "visibility"] }
+        },
+        {
+          "if": { "properties": { "kind": { "const": "method" } } },
+          "then": { "required": ["owner", "visibility", "virtual", "params"] }
+        },
+        {
+          "if": { "properties": { "kind": { "const": "function" } } },
+          "then": { "required": ["params"], "properties": { "owner": false } }
+        }
+      ]
+    },
+    "link": {
+      "type": "object",
+      "required": ["kind", "from", "to", "certainty"],
+      "properties": {
+        "kind": { "enum": ["inherits", "implements", "uses"] },
+        "from": { "$ref": "#/$defs/id" },
+        "to": { "anyOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }] },
+        "text": { "$ref": "#/$defs/text" },
+        "via": { "$ref": "#/$defs/id" },
+        "certainty": { "$ref": "#/$defs/certainty" },
+        "why": { "$ref": "#/$defs/why" }
+      },
+      "if": { "properties": { "to": { "type": "null" } } },
+      "then": { "required": ["text"] }
+    },
+    "steps": { "type": "array", "items": { "$ref": "#/$defs/step" } },
+    "branches": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["label", "body"],
+        "properties": { "label": { "$ref": "#/$defs/text" }, "body": { "$ref": "#/$defs/steps" } }
+      }
+    },
+    "step": {
+      "type": "object",
+      "required": ["step", "line"],
+      "properties": { "line": { "$ref": "#/$defs/line" } },
+      "oneOf": [
+        {
+          "required": ["text", "to", "certainty"],
+          "properties": {
+            "step": { "const": "call" },
+            "text": { "$ref": "#/$defs/text" },
+            "to": { "type": "array", "items": { "$ref": "#/$defs/id" }, "uniqueItems": true },
+            "certainty": { "$ref": "#/$defs/certainty" },
+            "why": { "$ref": "#/$defs/why" }
+          }
+        },
+        {
+          "required": ["condition", "then"],
+          "properties": {
+            "step": { "const": "if" },
+            "condition": { "$ref": "#/$defs/text" },
+            "then": { "$ref": "#/$defs/steps" },
+            "else": { "$ref": "#/$defs/steps" }
+          }
+        },
+        {
+          "required": ["text", "body"],
+          "properties": {
+            "step": { "enum": ["loop", "closure"] },
+            "text": { "$ref": "#/$defs/text" },
+            "body": { "$ref": "#/$defs/steps" }
+          }
+        },
+        {
+          "required": ["on", "cases"],
+          "properties": {
+            "step": { "const": "switch" },
+            "on": { "$ref": "#/$defs/text" },
+            "cases": { "$ref": "#/$defs/branches" }
+          }
+        },
+        {
+          "required": ["body", "handlers"],
+          "properties": {
+            "step": { "const": "try" },
+            "body": { "$ref": "#/$defs/steps" },
+            "handlers": { "$ref": "#/$defs/branches" }
+          }
+        },
+        {
+          "properties": { "step": { "const": "return" }, "text": { "$ref": "#/$defs/text" } }
+        }
+      ]
+    }
+  }
+}

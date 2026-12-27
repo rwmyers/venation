@@ -1,6 +1,19 @@
 # The model. It depends on nothing but Lean itself.
 name = "venation"
-defaultTargets = ["Venation"]
+defaultTargets = ["Venation", "Audit", "examples", "replay"]
 
 [[lean_lib]]
 name = "Venation"
+
+[[lean_lib]]
+name = "Audit"
+
+# Runs the model's check on graph files, for tools/check-examples.py
+[[lean_exe]]
+name = "examples"
+root = "Examples"
+
+# Asks the model what tools/record-canopy.py recorded
+[[lean_exe]]
+name = "replay"
+root = "Replay"

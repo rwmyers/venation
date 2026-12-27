@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Translates core/ to Lean and checks every proof. Run tools/setup.sh once before it.
+# Translates core/ to Lean, and checks every proof about it and about the model. Run tools/setup.sh once before it.
 # Exits with 0 if all is proven, 2 if the Rust can't be translated, 3 if a proof fails.
 set -euo pipefail
 root=$(cd "$(dirname "$0")" && pwd)
@@ -34,4 +34,4 @@ if ! (cd "$root/lean" && lake build --wfail) || ! (cd "$root/verify" && lake bui
   echo "FAILED: the proofs don't hold for this Rust" >&2
   exit 3
 fi
-echo "PROVEN: core/ follows the model in lean/"
+echo "PROVEN: core/ does what verify/ says, and the model in lean/ holds"

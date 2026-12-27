@@ -4,15 +4,28 @@ A graph of a codebase: its classes, functions and fields, and what calls or uses
 
 The rules that matter are proven in Lean. [docs/spec.md](docs/spec.md) is the full plan, copied from the [Claude Doc](https://claude.ai/artifact/HB3sdW5yvZQzmXb4BhZmsZ) on Dec 27, 2026. Its three open questions were settled that day as it suggests: the name is venation, the three rules are proven first, and work stops after milestone 2 so the Lean model can be read.
 
-So far it's milestone 1: the tools, and a small proven core.
+So far it's milestone 2: the format, and a Lean model of the rules. The Rust that follows the model comes next. `core/` still has only the small trial from milestone 1.
+
+## Read the model
+
+The proofs show that code follows the model, so the model is the part to read. In `lean/Venation/`:
+
+1. `Graph.lean`: which graphs are valid, and what the check answers.
+2. `Calls.lean`: which targets a call gets, and whether it's certain.
+3. `Views.lean`: saved places, new and gone marks, and renames.
+4. `Lookup.lean`: how a name leads to a class. This one gets compared with the Rust, not proven.
+5. `Theorems.lean`: what follows from the rules, by the numbers in the spec.
+
+You can skip `Proofs/`. Lean checks it.
 
 ## Layout
 
+- `FORMAT.md` describes the graph file, `schema/` has its JSON Schema, and `schema/examples/` has good and broken graphs.
+- `lean/` is the model. It uses only Lean itself, not Mathlib.
 - `core/` is the Rust that's proven. It has no dependencies and sees only numbers and lists.
-- `lean/` is the model: what the Rust has to do, written to be read. It uses only Lean itself, not Mathlib.
-- `verify/` has `Rust.lean`, which Aeneas makes from `core/`, and the proofs that it follows the model.
-- `VERIFY.md` says how each function is checked.
-- `tools/` fetches the proof tools and tests the proof command.
+- `verify/` has `Rust.lean`, which Aeneas makes from `core/`, and the proofs about it.
+- `VERIFY.md` says how each part is checked.
+- `tools/` fetches the proof tools, and has the checks below.
 
 ## Run it
 
@@ -26,8 +39,16 @@ To check the proofs, you also need Linux on x86-64, rustup, curl, git and 13 GB.
 
 ```bash
 tools/setup.sh        # once
-./prove               # translates core/ and checks every proof
-tools/test-prove.sh   # breaks copies of core/ and checks that ./prove notices
+./prove                 # translates core/ and checks every proof
+tools/test-prove.sh     # breaks copies of core/ and checks that ./prove notices
+tools/check-examples.py # tries the schema and the model on the examples. Needs uv
+```
+
+To compare the model with what canopy's Python decides on some code:
+
+```bash
+~/src/canopy/.venv/bin/python tools/record-canopy.py ~/some/code asked.json
+lean/.lake/build/bin/replay asked.json
 ```
 
 `tools/versions.sh` pins Aeneas, Charon and Rust, and `verify/lake-manifest.json` pins Mathlib.

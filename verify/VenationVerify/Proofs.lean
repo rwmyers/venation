@@ -1,8 +1,8 @@
-import Venation
+import VenationVerify.Trial
 import VenationVerify.Rust
 
 /-!
-# The Rust in `core/` does what the model says
+# The Rust in `core/` does what `Trial.lean` says
 
 `Rust.lean` is made by Aeneas from `core/src/lib.rs`. A statement `f x ⦃ r => P ⦄` says that
 `f x` finishes, doesn't crash, and gives an `r` for which `P` holds.
@@ -19,17 +19,17 @@ open VenationCore (ids_in_order ids_in_order_loop has_id has_id_loop link_ok fir
 
 def idsOf (ids : alloc.vec.Vec U32) : List Nat := ids.val.map (·.val)
 
-def linkOf (link : VenationCore.Link) : Venation.Link := ⟨link.source.val, link.target.val⟩
+def linkOf (link : VenationCore.Link) : Trial.Link := ⟨link.source.val, link.target.val⟩
 
-def linksOf (links : alloc.vec.Vec VenationCore.Link) : List Venation.Link :=
+def linksOf (links : alloc.vec.Vec VenationCore.Link) : List Trial.Link :=
   links.val.map linkOf
 
-def placeOf (place : VenationCore.Place) : Venation.Place := ⟨place.item.val, place.row.val⟩
+def placeOf (place : VenationCore.Place) : Trial.Place := ⟨place.item.val, place.row.val⟩
 
-def placesOf (places : alloc.vec.Vec VenationCore.Place) : List Venation.Place :=
+def placesOf (places : alloc.vec.Vec VenationCore.Place) : List Trial.Place :=
   places.val.map placeOf
 
-def verdictOf : VenationCore.Verdict → Venation.Verdict
+def verdictOf : VenationCore.Verdict → Trial.Verdict
   | .Valid => .valid
   | .IdsNotInOrder => .idsNotInOrder
   | .BrokenLink i => .brokenLink i.val
@@ -37,8 +37,8 @@ def verdictOf : VenationCore.Verdict → Venation.Verdict
 /-! ## Ids in order -/
 
 theorem inOrder_iff_neighbours (l : List Nat) :
-    Venation.InOrder l ↔ ∀ j, (h : j + 1 < l.length) → l[j] < l[j + 1] := by
-  unfold Venation.InOrder
+    Trial.InOrder l ↔ ∀ j, (h : j + 1 < l.length) → l[j] < l[j + 1] := by
+  unfold Trial.InOrder
   rw [← List.isChain_iff_pairwise, List.isChain_iff_getElem]
 
 theorem ids_in_order_loop_spec (ids : alloc.vec.Vec U32) (i : Usize) (positive : 0 < i.val) :
@@ -83,7 +83,7 @@ decreasing_by clear hb ha hi; scalar_decr_tac
 
 @[step]
 theorem ids_in_order_spec (ids : alloc.vec.Vec U32) :
-    ids_in_order ids ⦃ b => b = true ↔ Venation.InOrder (idsOf ids) ⦄ := by
+    ids_in_order ids ⦃ b => b = true ↔ Trial.InOrder (idsOf ids) ⦄ := by
   unfold ids_in_order
   apply WP.spec_mono (ids_in_order_loop_spec ids 1#usize (by simp))
   intro b hb
@@ -93,7 +93,7 @@ theorem ids_in_order_spec (ids : alloc.vec.Vec U32) :
 /-! ## Binary search -/
 
 theorem has_id_loop_spec (ids : alloc.vec.Vec U32) (id : U32) (low high : Usize)
-    (order : Venation.InOrder (idsOf ids))
+    (order : Trial.InOrder (idsOf ids))
     (le : low.val ≤ high.val) (bound : high.val ≤ ids.val.length)
     (below : ∀ j, j < low.val → (h : j < ids.val.length) → (ids.val[j]).val < id.val)
     (above : ∀ j, high.val ≤ j → (h : j < ids.val.length) → id.val < (ids.val[j]).val) :
@@ -153,7 +153,7 @@ decreasing_by all_goals scalar_decr_tac
 
 @[step]
 theorem has_id_spec (ids : alloc.vec.Vec U32) (id : U32)
-    (order : Venation.InOrder (idsOf ids)) :
+    (order : Trial.InOrder (idsOf ids)) :
     has_id ids id ⦃ b => b = true ↔ id.val ∈ idsOf ids ⦄ := by
   unfold has_id
   apply has_id_loop_spec ids id _ _ order
@@ -166,23 +166,23 @@ theorem has_id_spec (ids : alloc.vec.Vec U32) (id : U32)
 
 @[step]
 theorem link_ok_spec (ids : alloc.vec.Vec U32) (link : VenationCore.Link)
-    (order : Venation.InOrder (idsOf ids)) :
-    link_ok ids link ⦃ b => b = true ↔ Venation.LinkOk (idsOf ids) (linkOf link) ⦄ := by
+    (order : Trial.InOrder (idsOf ids)) :
+    link_ok ids link ⦃ b => b = true ↔ Trial.LinkOk (idsOf ids) (linkOf link) ⦄ := by
   unfold link_ok
   step as ⟨source, hsource⟩
   split
   · step as ⟨target, htarget⟩
-    simp_all [Venation.LinkOk, linkOf]
-  · simp_all [Venation.LinkOk, linkOf]
+    simp_all [Trial.LinkOk, linkOf]
+  · simp_all [Trial.LinkOk, linkOf]
 
 /-- What `first_broken_link` answers, from position `i` on. -/
 theorem first_broken_link_loop_spec (ids : alloc.vec.Vec U32)
     (links : alloc.vec.Vec VenationCore.Link) (i : Usize)
-    (order : Venation.InOrder (idsOf ids))
+    (order : Trial.InOrder (idsOf ids))
     (fine : ∀ j, j < i.val → (h : j < links.val.length) →
-      Venation.LinkOk (idsOf ids) (linkOf links.val[j])) :
+      Trial.LinkOk (idsOf ids) (linkOf links.val[j])) :
     first_broken_link_loop ids links i ⦃ r => r.map (·.val) =
-      (linksOf links).findIdx? (fun link => ¬ Venation.LinkOk (idsOf ids) link) ⦄ := by
+      (linksOf links).findIdx? (fun link => ¬ Trial.LinkOk (idsOf ids) link) ⦄ := by
   unfold first_broken_link_loop
   simp only [alloc.vec.Vec.index_slice_index]
   split
@@ -220,9 +220,9 @@ decreasing_by scalar_decr_tac
 
 @[step]
 theorem first_broken_link_spec (ids : alloc.vec.Vec U32)
-    (links : alloc.vec.Vec VenationCore.Link) (order : Venation.InOrder (idsOf ids)) :
+    (links : alloc.vec.Vec VenationCore.Link) (order : Trial.InOrder (idsOf ids)) :
     first_broken_link ids links ⦃ r => r.map (·.val) =
-      (linksOf links).findIdx? (fun link => ¬ Venation.LinkOk (idsOf ids) link) ⦄ := by
+      (linksOf links).findIdx? (fun link => ¬ Trial.LinkOk (idsOf ids) link) ⦄ := by
   unfold first_broken_link
   apply first_broken_link_loop_spec ids links _ order
   intro j hj
@@ -233,7 +233,7 @@ theorem first_broken_link_spec (ids : alloc.vec.Vec U32)
 /-- For any input at all, the Rust check finishes with the model's answer. -/
 theorem check_spec (ids : alloc.vec.Vec U32) (links : alloc.vec.Vec VenationCore.Link) :
     VenationCore.check ids links ⦃ v =>
-      verdictOf v = Venation.check (idsOf ids) (linksOf links) ⦄ := by
+      verdictOf v = Trial.check (idsOf ids) (linksOf links) ⦄ := by
   unfold VenationCore.check
   step as ⟨ordered, hordered⟩
   split
@@ -242,35 +242,35 @@ theorem check_spec (ids : alloc.vec.Vec U32) (links : alloc.vec.Vec VenationCore
     step as ⟨broken, hbroken⟩
     cases broken with
     | none =>
-      simp only [WP.spec_ok, verdictOf, Venation.check, order, ite_true]
+      simp only [WP.spec_ok, verdictOf, Trial.check, order, ite_true]
       rw [← hbroken]; rfl
     | some i =>
-      simp only [WP.spec_ok, verdictOf, Venation.check, order, ite_true]
+      simp only [WP.spec_ok, verdictOf, Trial.check, order, ite_true]
       rw [← hbroken]; rfl
   · rename_i no
-    have disorder : ¬ Venation.InOrder (idsOf ids) := fun h => no (hordered.mpr h)
-    simp [verdictOf, Venation.check, disorder]
+    have disorder : ¬ Trial.InOrder (idsOf ids) := fun h => no (hordered.mpr h)
+    simp [verdictOf, Trial.check, disorder]
 
 /-- The Rust says a graph is valid exactly when nothing dangles and no id is repeated. -/
 theorem check_accepts_exactly_valid (ids : alloc.vec.Vec U32)
     (links : alloc.vec.Vec VenationCore.Link) :
     VenationCore.check ids links ⦃ v =>
-      v = .Valid ↔ Venation.Valid (idsOf ids) (linksOf links) ⦄ := by
+      v = .Valid ↔ Trial.Valid (idsOf ids) (linksOf links) ⦄ := by
   apply WP.spec_mono (check_spec ids links)
   intro v hv
-  rw [← Venation.check_valid_iff, ← hv]
+  rw [← Trial.check_valid_iff, ← hv]
   cases v <;> simp [verdictOf]
 
 /-! ## Saved places -/
 
 theorem keep_places_loop_spec (ids : alloc.vec.Vec U32)
     (places kept : alloc.vec.Vec VenationCore.Place) (i : Usize)
-    (order : Venation.InOrder (idsOf ids))
+    (order : Trial.InOrder (idsOf ids))
     (room : kept.val.length ≤ i.val)
     (sofar : placesOf kept =
-      Venation.keepPlaces (idsOf ids) ((placesOf places).take i.val)) :
+      Trial.keepPlaces (idsOf ids) ((placesOf places).take i.val)) :
     keep_places_loop ids places kept i ⦃ r =>
-      placesOf r = Venation.keepPlaces (idsOf ids) (placesOf places) ⦄ := by
+      placesOf r = Trial.keepPlaces (idsOf ids) (placesOf places) ⦄ := by
   unfold keep_places_loop
   simp only [alloc.vec.Vec.index_slice_index]
   split
@@ -289,7 +289,7 @@ theorem keep_places_loop_spec (ids : alloc.vec.Vec U32)
       apply keep_places_loop_spec ids places kept' next order
       · rw [hkept']; simp; scalar_tac
       · rw [hnext, grow]
-        simp only [Venation.keepPlaces, List.filter_append] at sofar ⊢
+        simp only [Trial.keepPlaces, List.filter_append] at sofar ⊢
         rw [← sofar]
         simp [placesOf, hkept', placeOf, mem]
     · rename_i no
@@ -297,7 +297,7 @@ theorem keep_places_loop_spec (ids : alloc.vec.Vec U32)
       step as ⟨next, hnext⟩
       apply keep_places_loop_spec ids places kept next order (by scalar_tac)
       rw [hnext, grow]
-      simp only [Venation.keepPlaces, List.filter_append] at sofar ⊢
+      simp only [Trial.keepPlaces, List.filter_append] at sofar ⊢
       rw [← sofar]
       simp [placeOf, absent]
   · simp only [WP.spec_ok]
@@ -311,8 +311,8 @@ decreasing_by all_goals scalar_decr_tac
 theorem keep_places_spec (ids : alloc.vec.Vec U32)
     (places : alloc.vec.Vec VenationCore.Place) :
     keep_places ids places ⦃ r => r.map placesOf =
-      if Venation.InOrder (idsOf ids) then
-        some (Venation.keepPlaces (idsOf ids) (placesOf places))
+      if Trial.InOrder (idsOf ids) then
+        some (Trial.keepPlaces (idsOf ids) (placesOf places))
       else none ⦄ := by
   unfold keep_places
   step as ⟨ordered, hordered⟩
@@ -320,11 +320,11 @@ theorem keep_places_spec (ids : alloc.vec.Vec U32)
   · rename_i yes
     have order := hordered.mp yes
     apply WP.spec_bind (keep_places_loop_spec ids places _ _ order (by simp)
-      (by simp [placesOf, Venation.keepPlaces]))
+      (by simp [placesOf, Trial.keepPlaces]))
     intro kept hkept
     simp [order, hkept]
   · rename_i no
-    have disorder : ¬ Venation.InOrder (idsOf ids) := fun h => no (hordered.mpr h)
+    have disorder : ¬ Trial.InOrder (idsOf ids) := fun h => no (hordered.mpr h)
     simp [disorder]
 
 end VenationVerify

@@ -1,0 +1,25 @@
+{
+  "format": "canopy-graph",
+  "version": 1,
+  "project": "canopy-sample-firmware",
+  "commit": "a1b2c3d",
+  "files": [
+    {"path": "src/Heater.h", "language": "cpp", "parse_errors": 0},
+    {"path": "src/Thermostat.h", "language": "cpp", "parse_errors": 0},
+    {"path": "src/Thermostat.cpp", "language": "cpp", "parse_errors": 0}
+  ],
+  "items": [
+    {"id": "cpp:app::Heater", "kind": "class", "name": "Heater", "at": [{"file": "src/Heater.h", "line": 3, "role": "definition"}]},
+    {"id": "cpp:app::Heater::on()", "kind": "method", "name": "on", "owner": "cpp:app::Heater", "visibility": "public", "virtual": true, "params": [], "returns": {"text": "void"}, "at": [{"file": "src/Heater.h", "line": 6, "role": "declaration"}]},
+    {"id": "cpp:app::Heater::off()", "kind": "method", "name": "off", "owner": "cpp:app::Heater", "visibility": "public", "virtual": false, "params": [], "returns": {"text": "void"}, "at": [{"file": "src/Heater.h", "line": 7, "role": "declaration"}]},
+    {"id": "cpp:app::Thermostat", "kind": "class", "name": "Thermostat", "at": [{"file": "src/Thermostat.h", "line": 4, "role": "definition"}]},
+    {"id": "cpp:app::Thermostat::heater", "kind": "field", "name": "heater", "owner": "cpp:app::Thermostat", "visibility": "private", "type": {"text": "Heater&", "item": "cpp:app::Heater"}, "at": [{"file": "src/Thermostat.h", "line": 9, "role": "definition"}]},
+    {"id": "cpp:app::Thermostat::tick(int)", "kind": "method", "name": "tick", "owner": "cpp:app::Thermostat", "visibility": "public", "virtual": false, "params": [{"name": "celsius", "type": {"text": "int"}}], "returns": {"text": "void"}, "at": [{"file": "src/Thermostat.h", "line": 7, "role": "declaration"}, {"file": "src/Thermostat.cpp", "line": 5, "role": "definition"}]}
+  ],
+  "links": [
+    {"kind": "uses", "from": "cpp:app::Thermostat", "to": "cpp:app::Heater", "via": "cpp:app::Thermostat::heater", "certainty": "certain"}
+  ],
+  "bodies": {
+    "cpp:app::Thermostat::tick(int)": [{"step": "if", "line": 6, "condition": "celsius < target", "then": [{"step": "call", "line": 7, "text": "heater.on()", "to": ["cpp:app::Heater::on()"], "certainty": "guessed", "why": "virtual method, a subclass may run instead"}], "else": [{"step": "call", "line": 9, "text": "heater.off()", "to": ["cpp:app::Heater::off()"], "certainty": "certain"}]}]
+  }
+}

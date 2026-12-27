@@ -1,11 +1,11 @@
 /-!
-# The rules for ids, links and saved places
+# What `core/` does so far
 
-This is what `core/` has to do, written to be read. `verify/` proves that it does.
-Ids are plain numbers here: the caller has already turned names into numbers.
+A small stand-in from milestone 1, to try the tools on. The real model is in `lean/`, and
+milestone 3 replaces this with it.
 -/
 
-namespace Venation
+namespace Trial
 
 /-- An arrow between two items. -/
 structure Link where
@@ -100,4 +100,4 @@ theorem mem_keepPlaces {ids : List Nat} {places : List Place} {place : Place} :
     place ∈ keepPlaces ids places ↔ place ∈ places ∧ place.item ∈ ids := by
   simp [keepPlaces]
 
-end Venation
+end Trial
