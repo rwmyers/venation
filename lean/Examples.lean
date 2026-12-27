@@ -82,17 +82,25 @@ def readLink (j : Json) : Read Link := do
 partial def calls (steps : Json) : Read (List Call) := do
   let mut found := []
   for step in ← steps.getArr? do
-    if (← (← step.getObjVal? "step").getStr?) == "call" then
+    let kind ← (← step.getObjVal? "step").getStr?
+    if kind == "call" then
       found := found ++ [{
         targets := ← (← list step "to").mapM number
         certainty := ← certainty step
         reason := (field? step "why").isSome }]
-    for key in ["then", "else", "body"] do
-      if let some inner := field? step key then found := found ++ (← calls inner)
-    for key in ["cases", "handlers"] do
-      if let some branches := field? step key then
-        for branch in ← branches.getArr? do
-          found := found ++ (← calls (← branch.getObjVal? "body"))
+    let inner := match kind with
+      | "if" => ["then", "else"]
+      | "loop" | "closure" | "try" => ["body"]
+      | _ => []
+    for key in inner do
+      if let some steps := field? step key then found := found ++ (← calls steps)
+    let branches := match kind with
+      | "switch" => ["cases"]
+      | "try" => ["handlers"]
+      | _ => []
+    for key in branches do
+      for branch in ← list step key do
+        found := found ++ (← calls (← branch.getObjVal? "body"))
   return found
 
 def readGraph (j : Json) : Read Graph := do
