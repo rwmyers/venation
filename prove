@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# Translates core/ to Lean and checks every proof. Run tools/setup.sh once before it.
+# Exits with 0 if all is proven, 2 if the Rust can't be translated, 3 if a proof fails.
+set -euo pipefail
+root=$(cd "$(dirname "$0")" && pwd)
+. "$root/tools/versions.sh"
+tools=$root/.tools
+
+if [ ! -f "$tools/aeneas/.done-$AENEAS_COMMIT" ] || [ ! -x "$tools/elan/bin/lake" ]; then
+  echo "The proof tools aren't here. Run tools/setup.sh first." >&2
+  exit 1
+fi
+export RUSTUP_HOME=$tools/rustup ELAN_HOME=$tools/elan XDG_CACHE_HOME=$tools/cache
+export PATH=$ELAN_HOME/bin:${CARGO_HOME:-$HOME/.cargo}/bin:$PATH
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+
+echo "1/2 Translating core/"
+if ! (cd "$root/core" &&
+    CARGO_TARGET_DIR=$root/core/target/charon \
+      "$tools/aeneas/charon" cargo --preset=aeneas --dest-file="$work/Rust.llbc" &&
+    "$tools/aeneas/aeneas" -backend lean "$work/Rust.llbc" -dest "$work" \
+      -loops-to-rec -namespace VenationCore) >"$work/log" 2>&1; then
+  cat "$work/log" >&2
+  echo "FAILED: core/ couldn't be translated" >&2
+  exit 2
+fi
+made=$root/verify/VenationVerify/Rust.lean
+# Left alone when nothing changed, so that Lean has nothing to redo.
+cmp -s "$work/Rust.lean" "$made" || cp "$work/Rust.lean" "$made"
+
+echo "2/2 Checking the proofs"
+if ! (cd "$root/lean" && lake build --wfail) || ! (cd "$root/verify" && lake build --wfail); then
+  echo "FAILED: the proofs don't hold for this Rust" >&2
+  exit 3
+fi
+echo "PROVEN: core/ follows the model in lean/"

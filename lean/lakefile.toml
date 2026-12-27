@@ -1,0 +1,6 @@
+# The model. It depends on nothing but Lean itself.
+name = "venation"
+defaultTargets = ["Venation"]
+
+[[lean_lib]]
+name = "Venation"

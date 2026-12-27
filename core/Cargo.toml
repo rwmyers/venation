@@ -1,0 +1,9 @@
+[package]
+name = "venation-core"
+version = "0.1.0"
+edition = "2021"
+description = "Venation's rules, on numbers and lists only, so that Lean can check them"
+publish = false
+
+# No dependencies, on purpose. Aeneas translates everything in here.
+[dependencies]

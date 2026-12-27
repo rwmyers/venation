@@ -1,0 +1,15 @@
+# What Aeneas makes from core/, and the proofs that it follows the model in lean/.
+name = "venation-verify"
+defaultTargets = ["VenationVerify"]
+packagesDir = "../.tools/packages"
+
+[[require]]
+name = "venation"
+path = "../lean"
+
+[[require]]
+name = "aeneas"
+path = "../.tools/aeneas/backends/lean"
+
+[[lean_lib]]
+name = "VenationVerify"
