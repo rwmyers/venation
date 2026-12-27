@@ -4,6 +4,8 @@ Dec 27, 2026 · @Russell Myers
 
 Canopy’s graph moves into its own Rust project, which canopy depends on. Lean proves the rules that decide three things: whether a graph is valid, which calls are marked certain, and where your saved boxes go after a rescan. The rest of canopy then moves to Rust too, with tests instead of proofs. The Python version keeps working until the Rust one gives the same output.
 
+*This copy has changes that Russell agreed to on Dec 27, 2026, after milestone 2: what “new” means, renames without an old place, two more rules for the check, `const` in C++, and renaming `owner`. The Claude Doc doesn’t have them.*
+
 Venation is a working name.
 
 ## For you to decide
@@ -47,9 +49,9 @@ Venation knows nothing about tree-sitter, any one language, drawing or the chat 
 
 1. **Nothing dangles.** If the check passes, no id is used twice, and every item that a link, owner, field or call names exists and is the right kind. Names from outside the project stay plain text.
 2. **Certain means one.** A call or link marked certain has exactly one target, matched by its full name. A virtual or trait method is only certain when the code names that exact method.
-3. **Guesses are complete, by canopy’s rule.** A guessed virtual call lists the method itself and every one in a subclass with the same name and number of parameters, and nothing else.
-4. **Saved places survive.** A box whose item still exists keeps its position and size. Accepting a rename gives the new item the old one’s place and moves nothing else.
-5. **Marks are right.** An item is new only if it matches your filters and wasn’t there when you saved. It’s gone only if it was there and no longer exists.
+3. **Guesses are complete, by canopy’s rule.** A guessed virtual call lists the method itself and every one in a subclass with the same name and number of parameters, and nothing else. In C++, `const` has to match too.
+4. **Saved places survive.** A box whose item still exists keeps its position and size. Accepting a rename gives the new item the old one’s place and moves nothing else. If the old one had no place, the new one keeps its own.
+5. **Marks are right.** An item is new only if it matches your filters now and didn’t when you saved. It may have been in the code already. It’s gone only if it was there and no longer exists.
 6. **No crash and no endless loop** in any proven function, for any input.
 
 **What they won’t say**
@@ -83,6 +85,7 @@ Writing the rules down also turned up a flaw in today’s web UI. Say you accept
 
 - No two items share an id, and every id that’s mentioned exists.
 - An owner is a class, `via` is a field, and calls go to functions or methods.
+- Nothing is its own owner, and `via` is a field of the class the link starts at. A class with a field of its own type is fine.
 - `certain` has exactly one target, `guessed` has at least one and a reason, and `unknown` has none.
 - Every place an item appears is in a listed file.
 
@@ -111,7 +114,7 @@ Each one ends in something you can run, and the next starts only when its check 
 5. **Saved views:** the web UI uses the Rust rules. **Check:** statements 4 and 5 are proven, and today’s browser tests for saved views pass, plus a new one for the inner class case.
 6. **C++ and Rust scanners in Rust.** **Check:** `graph.json` equals Python’s byte for byte.
 7. **Python scanner, server, chat tools and commands in Rust.** **Check:** the same for Python code, and all of canopy’s existing tests pass against the Rust version.
-8. **Switch over:** the new format name and reason codes. **Check:** your existing saved views open unchanged, and the Python code goes once you say so.
+8. **Switch over:** the new format name and reason codes, and the item field `owner` becomes `declared_in`. **Check:** your existing saved views open unchanged, and the Python code goes once you say so.
 
 ## Details for the build
 

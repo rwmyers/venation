@@ -2,7 +2,7 @@
 
 A graph of a codebase: its classes, functions and fields, and what calls or uses what. Scanners send venation facts. It links them, checks the result and writes `graph.json`. It knows nothing about any one language, parsing or drawing. [Canopy](../canopy) is the first program to use it.
 
-The rules that matter are proven in Lean. [docs/spec.md](docs/spec.md) is the full plan, copied from the [Claude Doc](https://claude.ai/artifact/HB3sdW5yvZQzmXb4BhZmsZ) on Dec 27, 2026. Its three open questions were settled that day as it suggests: the name is venation, the three rules are proven first, and work stops after milestone 2 so the Lean model can be read.
+The rules that matter are proven in Lean. [docs/spec.md](docs/spec.md) is the full plan, copied from the [Claude Doc](https://claude.ai/artifact/HB3sdW5yvZQzmXb4BhZmsZ) on Dec 27, 2026, with later decisions added. Its three open questions were settled that day as it suggests: the name is venation, the three rules are proven first, and work stops after milestone 2 so the Lean model can be read.
 
 So far it's milestone 2: the format, and a Lean model of the rules. The Rust that follows the model comes next. `core/` still has only the small trial from milestone 1.
 

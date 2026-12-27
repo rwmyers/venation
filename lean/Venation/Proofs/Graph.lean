@@ -29,6 +29,18 @@ theorem not_option_all_has {g : Graph} {kinds : List Kind} {id : Option Nat} :
     id.all (g.has kinds) = false ↔ ∃ i ∈ id, ¬ g.Has kinds i := by
   cases id <;> simp [← has_iff]
 
+theorem hasField_iff {g : Graph} {owner field : Nat} :
+    g.hasField owner field = true ↔ g.HasField owner field := by
+  simp [Graph.hasField, Graph.HasField, List.any_eq_true, and_assoc]
+
+theorem option_all_hasField {g : Graph} {owner : Nat} {id : Option Nat} :
+    id.all (g.hasField owner) = true ↔ ∀ i ∈ id, g.HasField owner i := by
+  cases id <;> simp [hasField_iff]
+
+theorem not_option_all_hasField {g : Graph} {owner : Nat} {id : Option Nat} :
+    id.all (g.hasField owner) = false ↔ ∃ i ∈ id, ¬ g.HasField owner i := by
+  cases id <;> simp [← hasField_iff]
+
 /-! ## One entry -/
 
 theorem certaintyProblem_none {c : Certainty} {n : Nat} {reason : Bool} :
@@ -47,23 +59,24 @@ theorem itemProblem_none {g : Graph} {item : Item} :
     itemProblem g item = none ↔ ItemOk g item := by
   simp only [itemProblem, Option.or_eq_none_iff, need_none, option_all_has, all_has]
   constructor
-  · rintro ⟨a, b, c⟩; exact ⟨a, b, by simpa using c⟩
-  · rintro ⟨a, b, c⟩; exact ⟨a, b, by simpa using c⟩
+  · rintro ⟨a, b, c, d⟩; exact ⟨a, by simpa using b, c, by simpa using d⟩
+  · rintro ⟨a, b, c, d⟩; exact ⟨a, by simpa using b, c, by simpa using d⟩
 
 theorem itemProblem_some {g : Graph} {item : Item} {rule : Rule}
     (h : itemProblem g item = some rule) : itemBreaks g item rule := by
   simp only [itemProblem, Option.or_eq_some_iff, need_some, not_option_all_has,
     not_all_has] at h
-  rcases h with ⟨h, rfl⟩ | ⟨_, ⟨h, rfl⟩ | ⟨_, h, rfl⟩⟩
+  rcases h with ⟨h, rfl⟩ | ⟨_, ⟨h, rfl⟩ | ⟨_, ⟨h, rfl⟩ | ⟨_, h, rfl⟩⟩⟩
   · exact h
+  · simpa [itemBreaks] using h
   · exact h
   · simpa [itemBreaks] using h
 
 theorem linkProblem_none {g : Graph} {link : Link} :
     linkProblem g link = none ↔ LinkOk g link := by
   simp only [linkProblem, Option.or_eq_none_iff, need_none, option_all_has, has_iff,
-    certaintyProblem_none]
-  exact ⟨fun ⟨a, b, c, d⟩ => ⟨a, b, c, d⟩, fun ⟨a, b, c, d⟩ => ⟨a, b, c, d⟩⟩
+    option_all_hasField, certaintyProblem_none]
+  exact ⟨fun ⟨a, b, c, d, e⟩ => ⟨a, b, c, d, e⟩, fun ⟨a, b, c, d, e⟩ => ⟨a, b, c, d, e⟩⟩
 
 /-- A rule about certainty isn't one of the others. -/
 theorem certaintyBreaks_link {g : Graph} {link : Link} {rule : Rule}
@@ -78,9 +91,11 @@ theorem certaintyBreaks_call {g : Graph} {call : Call} {rule : Rule}
 
 theorem linkProblem_some {g : Graph} {link : Link} {rule : Rule}
     (h : linkProblem g link = some rule) : linkBreaks g link rule := by
-  simp only [linkProblem, Option.or_eq_some_iff, need_some, not_option_all_has] at h
-  rcases h with ⟨h, rfl⟩ | ⟨_, ⟨h, rfl⟩ | ⟨_, ⟨h, rfl⟩ | ⟨_, h⟩⟩⟩
+  simp only [linkProblem, Option.or_eq_some_iff, need_some, not_option_all_has,
+    not_option_all_hasField] at h
+  rcases h with ⟨h, rfl⟩ | ⟨_, ⟨h, rfl⟩ | ⟨_, ⟨h, rfl⟩ | ⟨_, ⟨h, rfl⟩ | ⟨_, h⟩⟩⟩⟩
   · simpa [linkBreaks, ← has_iff] using h
+  · exact h
   · exact h
   · exact h
   · exact certaintyBreaks_link (certaintyProblem_some h)

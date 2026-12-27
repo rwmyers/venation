@@ -41,7 +41,7 @@ An item is a `class`, `field`, `method` or `function`. A struct, enum or trait i
 | --- | --- | --- |
 | `id`, `kind`, `name` | All | `name` is the last part of the full name |
 | `at` | All | Every place it appears: `file`, `line`, `end` and `role`, which is `declaration` or `definition` |
-| `owner` | Fields and methods, and a class inside a class | The class it belongs to |
+| `owner` | Fields and methods, and a class inside a class | The class it's declared in. It says nothing about what holds or points to what. Milestone 8 renames it to `declared_in` |
 | `namespace` | All, optional | |
 | `visibility` | Fields and methods, optional on the rest | `public`, `protected` or `private` |
 | `form` | Classes, optional | Such as `struct` or `trait` |
@@ -106,11 +106,13 @@ The program that shows the graph puts these into words.
 | --- | --- |
 | `repeated_id` | Two items have the same id |
 | `owner_not_a_class` | An item's `owner` isn't a class in the file |
+| `owner_is_itself` | An item's `owner` is the item itself. A class with a field of its own type, such as a linked list node, is fine |
 | `type_not_a_class` | A type's `item` isn't a class in the file |
 | `file_not_listed` | An item is in a file that `files` doesn't list |
 | `source_wrong` | A link's `from` isn't in the file, or can't start that kind of link |
 | `target_not_a_class` | A link's `to` isn't a class in the file |
 | `via_not_a_field` | A link's `via` isn't a field in the file |
+| `via_of_another_class` | A link's `via` is a field of a class other than its `from` |
 | `body_without_function` | A body's id isn't a function or method in the file |
 | `call_target_wrong` | A call's `to` lists something that isn't a function or method in the file |
 | `certain_not_one` | `certain`, but not exactly one target |
@@ -126,4 +128,4 @@ The program that shows the graph puts these into words.
 
 ## The older name
 
-Until milestone 8, canopy writes the same format under its first name. It differs in two ways: `format` is `canopy-graph`, and `why` is free text. `schema/canopy-graph.schema.json` is canopy's own schema for it, copied unchanged. The rules above are the same.
+Until milestone 8, canopy writes the same format under its first name. It differs in two ways: `format` is `canopy-graph`, and `why` is free text. Milestone 8 changes both, and renames `owner` to `declared_in`. `schema/canopy-graph.schema.json` is canopy's own schema for it, copied unchanged. The rules above are the same.

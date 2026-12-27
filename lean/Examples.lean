@@ -11,11 +11,13 @@ open Lean Venation
 def Venation.Rule.code : Rule → String
   | .repeatedId => "repeated_id"
   | .ownerNotAClass => "owner_not_a_class"
+  | .ownerIsItself => "owner_is_itself"
   | .typeNotAClass => "type_not_a_class"
   | .fileNotListed => "file_not_listed"
   | .sourceWrong => "source_wrong"
   | .targetNotAClass => "target_not_a_class"
   | .viaNotAField => "via_not_a_field"
+  | .viaOfAnotherClass => "via_of_another_class"
   | .bodyWithoutFunction => "body_without_function"
   | .callTargetWrong => "call_target_wrong"
   | .certainNotOne => "certain_not_one"

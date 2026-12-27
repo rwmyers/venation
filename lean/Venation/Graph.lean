@@ -21,7 +21,7 @@ deriving DecidableEq, Repr
 structure Item where
   id : Nat
   kind : Kind
-  /-- The class it belongs to. -/
+  /-- The class it's declared in. -/
   owner : Option Nat := none
   /-- The project types that its own type, its parameters and its result name. -/
   types : List Nat := []
@@ -72,6 +72,10 @@ deriving Repr
 def Graph.Has (g : Graph) (kinds : List Kind) (id : Nat) : Prop :=
   ∃ item ∈ g.items, item.id = id ∧ item.kind ∈ kinds
 
+/-- `field` is a field that's declared in `owner`. -/
+def Graph.HasField (g : Graph) (owner field : Nat) : Prop :=
+  ∃ item ∈ g.items, item.id = field ∧ item.kind = .field ∧ item.owner = some owner
+
 /-- Certain has exactly one target. Guessed has at least one, and a reason. Unknown has none. -/
 def CertaintyOk (certainty : Certainty) (targets : Nat) (reason : Bool) : Prop :=
   match certainty with
@@ -88,6 +92,8 @@ def callable : List Kind := [.method, .function]
 
 structure ItemOk (g : Graph) (item : Item) : Prop where
   owner : ∀ id ∈ item.owner, g.Has [.class] id
+  /-- Nothing is declared inside itself. A field can still have its own class as its type. -/
+  notInItself : item.owner ≠ some item.id
   types : ∀ id ∈ item.types, g.Has [.class] id
   files : ∀ file ∈ item.files, file ∈ g.files
 
@@ -95,6 +101,8 @@ structure LinkOk (g : Graph) (link : Link) : Prop where
   source : g.Has link.kind.sources link.source
   target : ∀ id ∈ link.target, g.Has [.class] id
   via : ∀ id ∈ link.via, g.Has [.field] id
+  /-- The field belongs to the class that the link starts at. -/
+  viaOwn : ∀ id ∈ link.via, g.HasField link.source id
   certainty : CertaintyOk link.certainty link.target.toList.length link.reason
 
 structure CallOk (g : Graph) (call : Call) : Prop where
@@ -122,8 +130,8 @@ It gives the first problem it finds. It looks at the ids, then items, links and 
 /-- What's wrong. `FORMAT.md` lists the same names. -/
 inductive Rule where
   | repeatedId
-  | ownerNotAClass | typeNotAClass | fileNotListed
-  | sourceWrong | targetNotAClass | viaNotAField
+  | ownerNotAClass | ownerIsItself | typeNotAClass | fileNotListed
+  | sourceWrong | targetNotAClass | viaNotAField | viaOfAnotherClass
   | bodyWithoutFunction | callTargetWrong
   | certainNotOne | guessedWithoutTarget | guessedWithoutReason | unknownWithTarget
 deriving DecidableEq, Repr
@@ -144,6 +152,9 @@ deriving DecidableEq, Repr
 def Graph.has (g : Graph) (kinds : List Kind) (id : Nat) : Bool :=
   g.items.any fun item => item.id == id && kinds.contains item.kind
 
+def Graph.hasField (g : Graph) (owner field : Nat) : Bool :=
+  g.items.any fun item => item.id == field && item.kind == .field && item.owner == some owner
+
 /-- The rule that's broken, if `ok` is false. -/
 def need (ok : Bool) (rule : Rule) : Option Rule := if ok then none else some rule
 
@@ -155,6 +166,7 @@ def certaintyProblem (certainty : Certainty) (targets : Nat) (reason : Bool) : O
 
 def itemProblem (g : Graph) (item : Item) : Option Rule :=
   (need (item.owner.all (g.has [.class])) .ownerNotAClass).or <|
+  (need (item.owner != some item.id) .ownerIsItself).or <|
   (need (item.types.all (g.has [.class])) .typeNotAClass).or <|
   need (item.files.all g.files.contains) .fileNotListed
 
@@ -162,6 +174,7 @@ def linkProblem (g : Graph) (link : Link) : Option Rule :=
   (need (g.has link.kind.sources link.source) .sourceWrong).or <|
   (need (link.target.all (g.has [.class])) .targetNotAClass).or <|
   (need (link.via.all (g.has [.field])) .viaNotAField).or <|
+  (need (link.via.all (g.hasField link.source)) .viaOfAnotherClass).or <|
   certaintyProblem link.certainty link.target.toList.length link.reason
 
 def callProblem (g : Graph) (call : Call) : Option Rule :=
@@ -219,6 +232,7 @@ def certaintyBreaks (certainty : Certainty) (targets : Nat) (reason : Bool) : Ru
 
 def itemBreaks (g : Graph) (item : Item) : Rule → Prop
   | .ownerNotAClass => ∃ id ∈ item.owner, ¬ g.Has [.class] id
+  | .ownerIsItself => item.owner = some item.id
   | .typeNotAClass => ∃ id ∈ item.types, ¬ g.Has [.class] id
   | .fileNotListed => ∃ file ∈ item.files, file ∉ g.files
   | _ => False
@@ -227,6 +241,7 @@ def linkBreaks (g : Graph) (link : Link) : Rule → Prop
   | .sourceWrong => ¬ g.Has link.kind.sources link.source
   | .targetNotAClass => ∃ id ∈ link.target, ¬ g.Has [.class] id
   | .viaNotAField => ∃ id ∈ link.via, ¬ g.Has [.field] id
+  | .viaOfAnotherClass => ∃ id ∈ link.via, ¬ g.HasField link.source id
   | rule => certaintyBreaks link.certainty link.target.toList.length link.reason rule
 
 def callBreaks (g : Graph) (call : Call) : Rule → Prop
