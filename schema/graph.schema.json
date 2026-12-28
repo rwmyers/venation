@@ -63,7 +63,7 @@
         "kind": { "enum": ["class", "field", "method", "function"] },
         "name": { "$ref": "#/$defs/text" },
         "at": { "type": "array", "items": { "$ref": "#/$defs/place" }, "minItems": 1 },
-        "owner": { "$ref": "#/$defs/id" },
+        "declared_in": { "$ref": "#/$defs/id" },
         "namespace": { "$ref": "#/$defs/text" },
         "visibility": { "$ref": "#/$defs/visibility" },
         "form": { "$ref": "#/$defs/text" },
@@ -77,15 +77,15 @@
       "allOf": [
         {
           "if": { "properties": { "kind": { "const": "field" } } },
-          "then": { "required": ["owner", "visibility"] }
+          "then": { "required": ["declared_in", "visibility"] }
         },
         {
           "if": { "properties": { "kind": { "const": "method" } } },
-          "then": { "required": ["owner", "visibility", "virtual", "params"] }
+          "then": { "required": ["declared_in", "visibility", "virtual", "params"] }
         },
         {
           "if": { "properties": { "kind": { "const": "function" } } },
-          "then": { "required": ["params"], "properties": { "owner": false } }
+          "then": { "required": ["params"], "properties": { "declared_in": false } }
         }
       ]
     },

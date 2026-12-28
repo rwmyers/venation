@@ -41,7 +41,7 @@ An item is a `class`, `field`, `method` or `function`. A struct, enum or trait i
 | --- | --- | --- |
 | `id`, `kind`, `name` | All | `name` is the last part of the full name |
 | `at` | All | Every place it appears: `file`, `line`, `end` and `role`, which is `declaration` or `definition` |
-| `owner` | Fields and methods, and a class inside a class | The class it's declared in. It says nothing about what holds or points to what. Milestone 8 renames it to `declared_in` |
+| `declared_in` | Fields and methods, and a class inside a class | A class. It says nothing about what holds or points to what |
 | `namespace` | All, optional | |
 | `visibility` | Fields and methods, optional on the rest | `public`, `protected` or `private` |
 | `form` | Classes, optional | Such as `struct` or `trait` |
@@ -105,8 +105,8 @@ The program that shows the graph puts these into words.
 | Code | What's wrong |
 | --- | --- |
 | `repeated_id` | Two items have the same id |
-| `owner_not_a_class` | An item's `owner` isn't a class in the file |
-| `owner_is_itself` | An item's `owner` is the item itself. A class with a field of its own type, such as a linked list node, is fine |
+| `declared_in_not_a_class` | An item's `declared_in` isn't a class in the file |
+| `declared_in_itself` | An item's `declared_in` is the item itself. A class with a field of its own type, such as a linked list node, is fine |
 | `type_not_a_class` | A type's `item` isn't a class in the file |
 | `file_not_listed` | An item is in a file that `files` doesn't list |
 | `source_wrong` | A link's `from` isn't in the file, or can't start that kind of link |
@@ -126,6 +126,6 @@ The program that shows the graph puts these into words.
 - A reader skips fields it doesn't know, and refuses a newer version.
 - There's no converter, because a scan rebuilds the file.
 
-## The older name
+## The older format
 
-Until milestone 8, canopy writes the same format under its first name. It differs in two ways: `format` is `canopy-graph`, and `why` is free text. Milestone 8 changes both, and renames `owner` to `declared_in`. `schema/canopy-graph.schema.json` is canopy's own schema for it, copied unchanged. The rules above are the same.
+Canopy first wrote this format as `canopy-graph`. `declared_in` was called `owner`, and `why` was free text. Nothing reads it any more, so scan the code again. Saved views don't have to change, because they refer to ids, and those are the same.

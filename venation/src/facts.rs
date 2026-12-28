@@ -51,8 +51,6 @@ impl Facts {
 #[derive(Deserialize, Serialize, Debug, Clone, PartialEq)]
 pub struct Language {
     pub name: String,
-    /// The reason for a guess when another method may run instead.
-    pub virtual_why: String,
     /// Overriding a virtual method makes it virtual too.
     #[serde(default)]
     pub override_is_virtual: bool,

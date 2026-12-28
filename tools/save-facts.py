@@ -66,7 +66,7 @@ def owner(value, types):
 
 
 def every_language(languages, used):
-    return [{"name": name, "virtual_why": languages[name].virtual_why,
+    return [{"name": name,
              "override_is_virtual": languages[name].override_is_virtual, "library": languages[name].library}
             for name in sorted(used)]
 

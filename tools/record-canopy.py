@@ -82,8 +82,6 @@ def export(resolver):
     def index(table, entry):
         return None if entry is None else table[entry]
 
-    why = {None: None, resolve.SEVERAL: "several", resolve.BY_NAME: "ending",
-           resolver.language.virtual_why: "virtual"}
     questions = asked.get(resolver, {})
     return {
         "language": resolver.language.name,
@@ -101,7 +99,7 @@ def export(resolver):
         "calls": [{
             "functions": [functions[x] for x in found], "receivers": [classes[c] for c in receivers],
             "by_ending": loose, "exact": exact,
-            "answer": [[functions[x] for x in targets], certainty, why[reason]]}
+            "answer": [[functions[x] for x in targets], certainty, reason]}
             for (found, receivers, loose, exact), (targets, certainty, reason) in questions.get("calls", {}).items()],
         "reaches": [{
             "type": kind(t), "me": index(classes, me), "file": file(path),

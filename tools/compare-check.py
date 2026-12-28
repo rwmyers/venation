@@ -80,7 +80,7 @@ def alter(graph, pick):
             # A field, parameter or result whose type leads to some item.
             key = pick.choice(["type", "type", "returns"])
             holders = [h for h, k in spots if k in ("type", "kind") and isinstance(h, dict)]
-            ids = [h[k] for h, k in spots if k in ("id", "owner") and isinstance(h, dict)]
+            ids = [h[k] for h, k in spots if k in ("id", "declared_in") and isinstance(h, dict)]
             if holders and ids:
                 pick.choice(holders)[key] = {"text": "T", "item": pick.choice(ids)}
         case _:
@@ -96,7 +96,6 @@ def make(job):
     pick = random.Random(seed)
     graphs = [json.loads(p.read_text()) for kind in ("good", "broken")
             for p in sorted((ROOT / "schema/examples" / kind).glob("*.json"))]
-    graphs = [g for g in graphs if g["format"] == "venation"]
     # Half of them start from the largest one, which has every kind of step.
     largest = max(graphs, key=lambda g: len(json.dumps(g)))
     made = []

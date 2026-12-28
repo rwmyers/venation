@@ -112,7 +112,7 @@ pub fn link(facts: &Facts) -> Result<Graph, String> {
         parse_errors: file.parse_errors,
     });
     Ok(Graph {
-        format: "canopy-graph",
+        format: "venation",
         version: 1,
         project: facts.project.clone(),
         commit: facts.commit.clone(),
@@ -396,17 +396,17 @@ impl<'a> Linker<'a> {
 
     fn sure(&self, certainty: Certainty, reason: Option<Reason>) -> Sure {
         let why = reason.map(|reason| match reason {
-            Reason::Virtual => &*self.language.virtual_why,
-            Reason::Several => "several matches",
-            Reason::Ending => "matched by the end of its name only",
-            Reason::Generic => "generic type, any type that fits may be used",
+            Reason::Virtual => "virtual",
+            Reason::Several => "several",
+            Reason::Ending => "ending",
+            Reason::Generic => "generic",
         });
         let certainty = match certainty {
             Certainty::Certain => "certain",
             Certainty::Guessed => "guessed",
             Certainty::Unknown => "unknown",
         };
-        Sure { certainty, why: why.map(str::to_string) }
+        Sure { certainty, why }
     }
 
     fn sure_of(&self, reach: &Reach) -> Sure {
@@ -566,7 +566,7 @@ impl<'a> Linker<'a> {
                 kind: "class",
                 name: decl.name.clone(),
                 form: Some(decl.form.clone()),
-                owner: class.owner.map(|owner| self.classes[owner].id.clone()),
+                declared_in: class.owner.map(|owner| self.classes[owner].id.clone()),
                 namespace: filled(&decl.namespace),
                 visibility: decl.visibility.as_deref().and_then(filled),
                 at: vec![place(class.file, decl.line, decl.end, "definition")],
@@ -578,7 +578,7 @@ impl<'a> Linker<'a> {
                     id: field.id.clone(),
                     kind: "field",
                     name: decl.name.clone(),
-                    owner: Some(class.id.clone()),
+                    declared_in: Some(class.id.clone()),
                     visibility: Some(decl.visibility.clone()),
                     r#type: decl.r#type.as_ref().map(|kind| self.type_item(kind, Some(i), field.file)),
                     at: vec![place(field.file, decl.line, decl.end, "definition")],
@@ -619,7 +619,7 @@ impl<'a> Linker<'a> {
             id: function.id.clone(),
             kind: if is_method { "method" } else { "function" },
             name: main.name.clone(),
-            owner: function.owner.map(|owner| self.classes[owner].id.clone()),
+            declared_in: function.owner.map(|owner| self.classes[owner].id.clone()),
             namespace: function.full.rsplit_once("::").and_then(|(start, _)| filled(start)).filter(|_| !is_method),
             visibility: visibility.or_else(|| is_method.then(|| "public".into())),
             r#virtual: is_method.then(|| self.is_virtual(i)),

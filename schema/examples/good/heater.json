@@ -10,11 +10,11 @@
   ],
   "items": [
     {"id": "cpp:app::Heater", "kind": "class", "name": "Heater", "at": [{"file": "src/Heater.h", "line": 3, "role": "definition"}]},
-    {"id": "cpp:app::Heater::on()", "kind": "method", "name": "on", "owner": "cpp:app::Heater", "visibility": "public", "virtual": true, "params": [], "returns": {"text": "void"}, "at": [{"file": "src/Heater.h", "line": 6, "role": "declaration"}]},
-    {"id": "cpp:app::Heater::off()", "kind": "method", "name": "off", "owner": "cpp:app::Heater", "visibility": "public", "virtual": false, "params": [], "returns": {"text": "void"}, "at": [{"file": "src/Heater.h", "line": 7, "role": "declaration"}]},
+    {"id": "cpp:app::Heater::on()", "kind": "method", "name": "on", "declared_in": "cpp:app::Heater", "visibility": "public", "virtual": true, "params": [], "returns": {"text": "void"}, "at": [{"file": "src/Heater.h", "line": 6, "role": "declaration"}]},
+    {"id": "cpp:app::Heater::off()", "kind": "method", "name": "off", "declared_in": "cpp:app::Heater", "visibility": "public", "virtual": false, "params": [], "returns": {"text": "void"}, "at": [{"file": "src/Heater.h", "line": 7, "role": "declaration"}]},
     {"id": "cpp:app::Thermostat", "kind": "class", "name": "Thermostat", "at": [{"file": "src/Thermostat.h", "line": 4, "role": "definition"}]},
-    {"id": "cpp:app::Thermostat::heater", "kind": "field", "name": "heater", "owner": "cpp:app::Thermostat", "visibility": "private", "type": {"text": "Heater&", "item": "cpp:app::Heater"}, "at": [{"file": "src/Thermostat.h", "line": 9, "role": "definition"}]},
-    {"id": "cpp:app::Thermostat::tick(int)", "kind": "method", "name": "tick", "owner": "cpp:app::Thermostat", "visibility": "public", "virtual": false, "params": [{"name": "celsius", "type": {"text": "int"}}], "returns": {"text": "void"}, "at": [{"file": "src/Thermostat.h", "line": 7, "role": "declaration"}, {"file": "src/Thermostat.cpp", "line": 5, "role": "definition"}]}
+    {"id": "cpp:app::Thermostat::heater", "kind": "field", "name": "heater", "declared_in": "cpp:app::Thermostat", "visibility": "private", "type": {"text": "Heater&", "item": "cpp:app::Heater"}, "at": [{"file": "src/Thermostat.h", "line": 9, "role": "definition"}]},
+    {"id": "cpp:app::Thermostat::tick(int)", "kind": "method", "name": "tick", "declared_in": "cpp:app::Thermostat", "visibility": "public", "virtual": false, "params": [{"name": "celsius", "type": {"text": "int"}}], "returns": {"text": "void"}, "at": [{"file": "src/Thermostat.h", "line": 7, "role": "declaration"}, {"file": "src/Thermostat.cpp", "line": 5, "role": "definition"}]}
   ],
   "links": [
     {"kind": "uses", "from": "cpp:app::Thermostat", "to": "cpp:app::Heater", "via": "cpp:app::Thermostat::heater", "certainty": "certain"}

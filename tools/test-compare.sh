@@ -10,9 +10,9 @@ trap 'rm -rf "$work"' EXIT
 # In venation/src/file.rs, for tools/compare-check.py
 reading=(
   'line 0 allowed@whole(value, 1)@whole(value, 0)'
-  'handlers skipped@required(step, "handlers", |v| self.branches(v, calls))@required(step, "handlers", |v| self.branches(v, &mut Vec::new()))'
-  'cases skipped@required(step, "cases", |v| self.branches(v, calls))@required(step, "cases", |v| self.branches(v, &mut Vec::new()))'
-  'else skipped@optional(step, "else", |v| self.steps(v, calls))@optional(step, "else", |v| self.steps(v, &mut Vec::new()))'
+  'handlers skipped@required(step, "handlers", |v| branches(v, calls))@required(step, "handlers", |v| branches(v, &mut Vec::new()))'
+  'cases skipped@required(step, "cases", |v| branches(v, calls))@required(step, "cases", |v| branches(v, &mut Vec::new()))'
+  'else skipped@optional(step, "else", |v| steps(v, calls))@optional(step, "else", |v| steps(v, &mut Vec::new()))'
   'result type skipped@types.push(optional(item, "returns", type_of)?.flatten());@optional(item, "returns", type_of)?;'
   'field type skipped@types.push(optional(item, "type", type_of)?.flatten());@optional(item, "type", type_of)?;'
   'parameter types skipped@optional(item, "params", |v| list(v, param))?.unwrap_or_default();@{ optional(item, "params", |v| list(v, param))?; vec![] };'

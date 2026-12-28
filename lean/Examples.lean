@@ -10,8 +10,8 @@ open Lean Venation
 
 def Venation.Rule.code : Rule → String
   | .repeatedId => "repeated_id"
-  | .ownerNotAClass => "owner_not_a_class"
-  | .ownerIsItself => "owner_is_itself"
+  | .ownerNotAClass => "declared_in_not_a_class"
+  | .ownerIsItself => "declared_in_itself"
   | .typeNotAClass => "type_not_a_class"
   | .fileNotListed => "file_not_listed"
   | .sourceWrong => "source_wrong"
@@ -62,7 +62,7 @@ def readItem (j : Json) : Read Item := do
   return {
     id := ← number (← j.getObjVal? "id")
     kind := ← kind (← (← j.getObjVal? "kind").getStr?)
-    owner := ← (field? j "owner").mapM number
+    owner := ← (field? j "declared_in").mapM number
     types := ← (types.filterMap (field? · "item")).mapM number
     files := ← (← list j "at").mapM fun place => do number (← place.getObjVal? "file") }
 

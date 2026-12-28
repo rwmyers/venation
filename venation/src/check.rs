@@ -45,7 +45,7 @@ fn in_numbers(file: &File) -> Result<Graph, String> {
     let mut names: BTreeSet<&str> = file.paths.iter().copied().collect();
     for item in &file.items {
         names.insert(item.id);
-        names.extend(item.owner);
+        names.extend(item.declared_in);
         names.extend(&item.types);
         names.extend(&item.files);
     }
@@ -78,7 +78,7 @@ fn in_numbers(file: &File) -> Result<Graph, String> {
             .map(|item| graph::Item {
                 id: number(item.id),
                 kind: item.kind,
-                owner: item.owner.map(number),
+                owner: item.declared_in.map(number),
                 types: numbers(&item.types),
                 files: numbers(&item.files),
             })
@@ -133,8 +133,8 @@ fn describe(file: &File, spot: &Spot) -> String {
 pub fn code(rule: &Rule) -> &'static str {
     match rule {
         Rule::RepeatedId => "repeated_id",
-        Rule::OwnerNotAClass => "owner_not_a_class",
-        Rule::OwnerIsItself => "owner_is_itself",
+        Rule::OwnerNotAClass => "declared_in_not_a_class",
+        Rule::OwnerIsItself => "declared_in_itself",
         Rule::TypeNotAClass => "type_not_a_class",
         Rule::FileNotListed => "file_not_listed",
         Rule::SourceWrong => "source_wrong",
@@ -154,8 +154,8 @@ pub fn code(rule: &Rule) -> &'static str {
 pub fn meaning(rule: &Rule) -> &'static str {
     match rule {
         Rule::RepeatedId => "two items have this id",
-        Rule::OwnerNotAClass => "its `owner` isn't a class in the file",
-        Rule::OwnerIsItself => "its `owner` is itself",
+        Rule::OwnerNotAClass => "its `declared_in` isn't a class in the file",
+        Rule::OwnerIsItself => "it's declared in itself",
         Rule::TypeNotAClass => "one of its types has an `item` that isn't a class in the file",
         Rule::FileNotListed => "it's in a file that `files` doesn't list",
         Rule::SourceWrong => "its `from` isn't in the file, or can't start this kind of link",

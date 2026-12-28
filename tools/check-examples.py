@@ -21,21 +21,16 @@ ROOT = Path(__file__).resolve().parents[1]
 EXAMPLES = ROOT / "schema/examples"
 
 
-def schema(name):
-    found = json.loads((ROOT / "schema" / name).read_text())
-    Draft202012Validator.check_schema(found)
-    return Draft202012Validator(found)
-
-
-schemas = {"canopy-graph": schema("canopy-graph.schema.json")}
-newest = schema("graph.schema.json")
+schema = json.loads((ROOT / "schema/graph.schema.json").read_text())
+Draft202012Validator.check_schema(schema)
+schema = Draft202012Validator(schema)
 wrong = []
 files = {kind: sorted((EXAMPLES / kind).glob("*.json")) for kind in ("good", "broken", "misshapen")}
 
 for kind, paths in files.items():
     for path in paths:
         graph = json.loads(path.read_text())
-        error = next(schemas.get(graph["format"], newest).iter_errors(graph), None)
+        error = next(schema.iter_errors(graph), None)
         if (error is None) != (kind != "misshapen"):
             wrong.append(f"{kind}/{path.name}: the schema says {error.message[:200] if error else 'ok'}")
 

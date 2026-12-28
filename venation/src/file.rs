@@ -18,7 +18,7 @@ pub struct File<'a> {
 pub struct Item<'a> {
     pub id: &'a str,
     pub kind: Kind,
-    pub owner: Option<&'a str>,
+    pub declared_in: Option<&'a str>,
     /// The project types that its own type, its parameters and its result name.
     pub types: Vec<&'a str>,
     pub files: Vec<&'a str>,
@@ -199,15 +199,12 @@ fn certainty(value: &Value) -> Shape<Certainty> {
 
 // ---- Entries ----
 
-/// The older format is canopy's name for the same thing, and differs only in its reasons.
-#[derive(Clone, Copy)]
-struct Reader {
-    older: bool,
-}
-
 pub fn read(value: &Value) -> Shape<File<'_>> {
     let file = object(value)?;
-    let older = required(file, "format", |v| one_of(v, &["venation", "canopy-graph"]))?;
+    required(file, "format", |v| match v.as_str() {
+        Some("canopy-graph") => wrong("it's from an older canopy. Scan the code again"),
+        _ => one_of(v, &["venation"]),
+    })?;
     required(file, "version", |v| match v.as_f64() {
         Some(1.0) => Ok(()),
         Some(newer) if newer > 1.0 => {
@@ -215,14 +212,13 @@ pub fn read(value: &Value) -> Shape<File<'_>> {
         }
         _ => wrong(format!("there's no version {}", show(v))),
     })?;
-    let reader = Reader { older: older == "canopy-graph" };
     required(file, "project", text)?;
     optional(file, "commit", text)?;
     Ok(File {
         paths: required(file, "files", |v| list(v, listed_file))?,
         items: required(file, "items", |v| list(v, item))?,
-        links: required(file, "links", |v| list(v, |v| reader.link(v)))?,
-        bodies: required(file, "bodies", |v| reader.bodies(v))?,
+        links: required(file, "links", |v| list(v, link))?,
+        bodies: required(file, "bodies", bodies)?,
     })
 }
 
@@ -262,15 +258,15 @@ fn item(value: &Value) -> Shape<Item<'_>> {
         let kind = required(item, "kind", |v| one_of(v, &["class", "field", "method", "function"]))?;
         let needs: &[&str] = match kind {
             "class" => &[],
-            "field" => &["owner", "visibility"],
-            "method" => &["owner", "visibility", "virtual", "params"],
+            "field" => &["declared_in", "visibility"],
+            "method" => &["declared_in", "visibility", "virtual", "params"],
             _ => &["params"],
         };
         if let Some(key) = needs.iter().find(|key| !item.contains_key(**key)) {
             return wrong(format!("a {kind} needs `{key}`"));
         }
-        if kind == "function" && item.contains_key("owner") {
-            return wrong("a function has no `owner`. In a class, it's a method");
+        if kind == "function" && item.contains_key("declared_in") {
+            return wrong("a function has no `declared_in`. In a class, it's a method");
         }
         for key in ["name", "namespace", "form"] {
             optional(item, key, text)?;
@@ -295,7 +291,7 @@ fn item(value: &Value) -> Shape<Item<'_>> {
                 "method" => Kind::Method,
                 _ => Kind::Function,
             },
-            owner: optional(item, "owner", self::id)?,
+            declared_in: optional(item, "declared_in", self::id)?,
             types: types.into_iter().flatten().collect(),
             files,
         })
@@ -303,111 +299,106 @@ fn item(value: &Value) -> Shape<Item<'_>> {
     read().map_err(|error| error.within(&format!(" ({id})")))
 }
 
-impl Reader {
-    /// Whether there's a reason. In the older format it's any text.
-    fn reason(self, from: &Object) -> Shape<bool> {
-        let read = |value| match self.older {
-            true => text(value),
-            false => one_of(value, &["virtual", "several", "ending", "generic"]),
+/// Whether there's a reason.
+fn reason(from: &Object) -> Shape<bool> {
+    let read = |value| one_of(value, &["virtual", "several", "ending", "generic"]);
+    Ok(optional(from, "why", read)?.is_some())
+}
+
+fn link(value: &Value) -> Shape<Link<'_>> {
+    let link = object(value)?;
+    let target = required(link, "to", |v| if v.is_null() { Ok(None) } else { id(v).map(Some) })?;
+    if optional(link, "text", text)?.is_none() && target.is_none() {
+        return wrong("`text` is missing, and `to` is null");
+    }
+    Ok(Link {
+        kind: required(link, "kind", |v| {
+            Ok(match one_of(v, &["inherits", "implements", "uses"])? {
+                "inherits" => LinkKind::Inherits,
+                "implements" => LinkKind::Implements,
+                _ => LinkKind::Uses,
+            })
+        })?,
+        source: required(link, "from", id)?,
+        target,
+        via: optional(link, "via", id)?,
+        certainty: required(link, "certainty", certainty)?,
+        reason: reason(link)?,
+    })
+}
+
+fn bodies(value: &Value) -> Shape<Vec<Body<'_>>> {
+    let mut bodies = Vec::new();
+    for (owner, value) in object(value)? {
+        let mut calls = Vec::new();
+        let read = match is_id(owner) {
+            true => steps(value, &mut calls),
+            false => wrong("that isn't an id"),
         };
-        Ok(optional(from, "why", read)?.is_some())
+        read.map_err(|error| error.within(&format!("[{owner:?}]")))?;
+        bodies.push(Body { owner, calls });
     }
+    bodies.sort_by_key(|body| body.owner);
+    Ok(bodies)
+}
 
-    fn link(self, value: &Value) -> Shape<Link<'_>> {
-        let link = object(value)?;
-        let target = required(link, "to", |v| if v.is_null() { Ok(None) } else { id(v).map(Some) })?;
-        if optional(link, "text", text)?.is_none() && target.is_none() {
-            return wrong("`text` is missing, and `to` is null");
+/// Adds the calls in some steps to `calls`.
+fn steps<'a>(value: &'a Value, calls: &mut Vec<Call<'a>>) -> Shape<()> {
+    list(value, |entry| step(entry, calls))?;
+    Ok(())
+}
+
+fn branches<'a>(value: &'a Value, calls: &mut Vec<Call<'a>>) -> Shape<()> {
+    list(value, |branch| {
+        let branch = object(branch)?;
+        required(branch, "label", text)?;
+        required(branch, "body", |v| steps(v, calls))
+    })?;
+    Ok(())
+}
+
+fn step<'a>(value: &'a Value, calls: &mut Vec<Call<'a>>) -> Shape<()> {
+    const STEPS: [&str; 7] = ["call", "if", "loop", "closure", "switch", "try", "return"];
+    let step = object(value)?;
+    let line = required(step, "line", line)?;
+    match required(step, "step", |v| one_of(v, &STEPS))? {
+        "call" => {
+            let targets = required(step, "to", |v| {
+                let ids = list(v, id)?;
+                let mut seen = HashSet::new();
+                match ids.iter().find(|id| !seen.insert(**id)) {
+                    Some(twice) => wrong(format!("{twice} is there twice")),
+                    None => Ok(ids),
+                }
+            })?;
+            calls.push(Call {
+                line,
+                text: required(step, "text", text)?,
+                targets,
+                certainty: required(step, "certainty", certainty)?,
+                reason: reason(step)?,
+            });
         }
-        Ok(Link {
-            kind: required(link, "kind", |v| {
-                Ok(match one_of(v, &["inherits", "implements", "uses"])? {
-                    "inherits" => LinkKind::Inherits,
-                    "implements" => LinkKind::Implements,
-                    _ => LinkKind::Uses,
-                })
-            })?,
-            source: required(link, "from", id)?,
-            target,
-            via: optional(link, "via", id)?,
-            certainty: required(link, "certainty", certainty)?,
-            reason: self.reason(link)?,
-        })
-    }
-
-    fn bodies(self, value: &Value) -> Shape<Vec<Body<'_>>> {
-        let mut bodies = Vec::new();
-        for (owner, value) in object(value)? {
-            let mut calls = Vec::new();
-            let read = match is_id(owner) {
-                true => self.steps(value, &mut calls),
-                false => wrong("that isn't an id"),
-            };
-            read.map_err(|error| error.within(&format!("[{owner:?}]")))?;
-            bodies.push(Body { owner, calls });
+        "if" => {
+            required(step, "condition", text)?;
+            required(step, "then", |v| steps(v, calls))?;
+            optional(step, "else", |v| steps(v, calls))?;
         }
-        bodies.sort_by_key(|body| body.owner);
-        Ok(bodies)
-    }
-
-    /// Adds the calls in some steps to `calls`.
-    fn steps<'a>(self, value: &'a Value, calls: &mut Vec<Call<'a>>) -> Shape<()> {
-        list(value, |step| self.step(step, calls))?;
-        Ok(())
-    }
-
-    fn branches<'a>(self, value: &'a Value, calls: &mut Vec<Call<'a>>) -> Shape<()> {
-        list(value, |branch| {
-            let branch = object(branch)?;
-            required(branch, "label", text)?;
-            required(branch, "body", |v| self.steps(v, calls))
-        })?;
-        Ok(())
-    }
-
-    fn step<'a>(self, value: &'a Value, calls: &mut Vec<Call<'a>>) -> Shape<()> {
-        const STEPS: [&str; 7] = ["call", "if", "loop", "closure", "switch", "try", "return"];
-        let step = object(value)?;
-        let line = required(step, "line", line)?;
-        match required(step, "step", |v| one_of(v, &STEPS))? {
-            "call" => {
-                let targets = required(step, "to", |v| {
-                    let ids = list(v, id)?;
-                    let mut seen = HashSet::new();
-                    match ids.iter().find(|id| !seen.insert(**id)) {
-                        Some(twice) => wrong(format!("{twice} is there twice")),
-                        None => Ok(ids),
-                    }
-                })?;
-                calls.push(Call {
-                    line,
-                    text: required(step, "text", text)?,
-                    targets,
-                    certainty: required(step, "certainty", certainty)?,
-                    reason: self.reason(step)?,
-                });
-            }
-            "if" => {
-                required(step, "condition", text)?;
-                required(step, "then", |v| self.steps(v, calls))?;
-                optional(step, "else", |v| self.steps(v, calls))?;
-            }
-            "switch" => {
-                required(step, "on", text)?;
-                required(step, "cases", |v| self.branches(v, calls))?;
-            }
-            "try" => {
-                required(step, "body", |v| self.steps(v, calls))?;
-                required(step, "handlers", |v| self.branches(v, calls))?;
-            }
-            "return" => {
-                optional(step, "text", text)?;
-            }
-            _ => {
-                required(step, "text", text)?;
-                required(step, "body", |v| self.steps(v, calls))?;
-            }
+        "switch" => {
+            required(step, "on", text)?;
+            required(step, "cases", |v| branches(v, calls))?;
         }
-        Ok(())
+        "try" => {
+            required(step, "body", |v| steps(v, calls))?;
+            required(step, "handlers", |v| branches(v, calls))?;
+        }
+        "return" => {
+            optional(step, "text", text)?;
+        }
+        _ => {
+            required(step, "text", text)?;
+            required(step, "body", |v| steps(v, calls))?;
+        }
     }
+    Ok(())
 }

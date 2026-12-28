@@ -7,9 +7,9 @@
   ],
   "items": [
     {"id": "cpp:Base", "kind": "class", "name": "Base", "at": [{"file": "a.h", "line": 1, "role": "definition"}]},
-    {"id": "cpp:Lamp", "kind": "class", "name": "Lamp", "at": [{"file": "a.h", "line": 2, "end": 6, "role": "definition"}]},
-    {"id": "cpp:Lamp::next", "kind": "field", "name": "next", "owner": "cpp:Lamp", "visibility": "private", "type": {"text": "Lamp*", "item": "cpp:Lamp"}, "at": [{"file": "a.h", "line": 3, "role": "definition"}]},
-    {"id": "cpp:Lamp::on()", "kind": "method", "name": "on", "visibility": "public", "virtual": false, "params": [], "at": [{"file": "a.h", "line": 4, "role": "definition"}]},
+    {"id": "cpp:Lamp", "kind": "class", "name": "Lamp", "declared_in": "cpp:Lamp", "at": [{"file": "a.h", "line": 2, "end": 6, "role": "definition"}]},
+    {"id": "cpp:Lamp::next", "kind": "field", "name": "next", "declared_in": "cpp:Lamp", "visibility": "private", "type": {"text": "Lamp*", "item": "cpp:Lamp"}, "at": [{"file": "a.h", "line": 3, "role": "definition"}]},
+    {"id": "cpp:Lamp::on()", "kind": "method", "name": "on", "declared_in": "cpp:Lamp", "visibility": "public", "virtual": false, "params": [], "at": [{"file": "a.h", "line": 4, "role": "definition"}]},
     {"id": "cpp:main()", "kind": "function", "name": "main", "params": [], "at": [{"file": "a.h", "line": 8, "role": "definition"}]}
   ],
   "links": [
