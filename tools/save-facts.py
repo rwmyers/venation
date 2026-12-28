@@ -12,12 +12,7 @@ import sys
 from pathlib import Path
 
 from canopy import facts, resolve
-from canopy.scan import IGNORE, graph_text, make_graph
-
-folder, out, graph_out = (Path(p).resolve() for p in sys.argv[1:4])
-taken = {}
-build = resolve.build
-
+from canopy.scan import IGNORE, deep, graph_text, make_graph
 
 def fields(entry, types, skip=()):
     found = {}
@@ -70,23 +65,33 @@ def owner(value, types):
     return {"owner": plain(value, types) if isinstance(value, facts.TypeDecl) else {"type": plain(value, types)}}
 
 
-def watch(languages, files):
-    taken["languages"] = [
-        {"name": name, "virtual_why": languages[name].virtual_why,
-         "override_is_virtual": languages[name].override_is_virtual, "library": languages[name].library}
-        for name in sorted(files)]
-    taken["files"] = [(path, languages[name], found) for name in files for path, found in files[name].items()]
-    return build(languages, files)
+def every_language(languages, used):
+    return [{"name": name, "virtual_why": languages[name].virtual_why,
+             "override_is_virtual": languages[name].override_is_virtual, "library": languages[name].library}
+            for name in sorted(used)]
 
 
-resolve.build = watch
-graph = make_graph(folder, folder.name, IGNORE + sys.argv[4:])
-order = {entry["path"]: i for i, entry in enumerate(graph["files"])}
-found = {
-    "project": graph["project"], **({"commit": graph["commit"]} if "commit" in graph else {}),
-    "languages": taken["languages"],
-    "files": [one_file(*f) for f in sorted(taken["files"], key=lambda f: order[f[0]])]}
-sys.setrecursionlimit(20_000)
-out.write_text(json.dumps(found, ensure_ascii=False))
-if len(sys.argv) > 3:
-    graph_out.write_text(graph_text(graph))
+@deep
+def main(folder, out, graph_out=None, *ignore):
+    folder, taken, build = Path(folder).resolve(), {}, resolve.build
+
+    def watch(languages, files):
+        taken["languages"] = every_language(languages, files)
+        taken["files"] = [(path, languages[name], found) for name in files for path, found in files[name].items()]
+        return build(languages, files)
+
+    resolve.build = watch
+    graph = make_graph(folder, folder.name, [*IGNORE, *ignore])
+    resolve.build = build
+    order = {entry["path"]: i for i, entry in enumerate(graph["files"])}
+    found = {
+        "project": graph["project"], **({"commit": graph["commit"]} if "commit" in graph else {}),
+        "languages": taken["languages"],
+        "files": [one_file(*f) for f in sorted(taken["files"], key=lambda f: order[f[0]])]}
+    Path(out).write_text(json.dumps(found, ensure_ascii=False))
+    if graph_out:
+        Path(graph_out).write_text(graph_text(graph))
+
+
+if __name__ == "__main__":
+    main(*sys.argv[1:])

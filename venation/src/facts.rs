@@ -4,11 +4,11 @@
 //! syntax alone, and `link` joins them across files into the graph. Full names have `::` between
 //! their parts in every language.
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 
 /// Everything that's needed to make a graph.
-#[derive(Deserialize)]
+#[derive(Deserialize, Serialize, Debug, Clone, PartialEq)]
 pub struct Facts {
     pub project: String,
     pub commit: Option<String>,
@@ -48,7 +48,7 @@ impl Facts {
     }
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, Serialize, Debug, Clone, PartialEq)]
 pub struct Language {
     pub name: String,
     /// The reason for a guess when another method may run instead.
@@ -61,14 +61,14 @@ pub struct Language {
     pub library: HashMap<String, Relation>,
 }
 
-#[derive(Deserialize, Clone, Copy, PartialEq)]
+#[derive(Deserialize, Clone, Copy, PartialEq, Serialize, Debug)]
 #[serde(rename_all = "lowercase")]
 pub enum Relation {
     Same,
     Element,
 }
 
-#[derive(Deserialize, Default)]
+#[derive(Deserialize, Default, Serialize, Debug, Clone, PartialEq)]
 #[serde(default)]
 pub struct File {
     pub path: String,
@@ -91,7 +91,7 @@ pub struct File {
 // ---- Names and types ----
 
 /// A name as the code writes it, with the full names it could stand for.
-#[derive(Deserialize, Default, Debug, Clone)]
+#[derive(Deserialize, Default, Debug, Clone, Serialize, PartialEq)]
 #[serde(default)]
 pub struct Ref {
     pub text: String,
@@ -101,7 +101,7 @@ pub struct Ref {
     pub loose: bool,
 }
 
-#[derive(Deserialize, Default, Debug, Clone)]
+#[derive(Deserialize, Default, Debug, Clone, Serialize, PartialEq)]
 #[serde(default)]
 pub struct Type {
     pub text: String,
@@ -122,7 +122,7 @@ pub struct Type {
 
 // ---- Expressions, only as far as they help find out what a call reaches ----
 
-#[derive(Deserialize)]
+#[derive(Deserialize, Serialize, Debug, Clone, PartialEq)]
 pub enum Expr {
     Name {
         name: String,
@@ -158,7 +158,7 @@ pub enum Expr {
 
 // ---- Steps in a body ----
 
-#[derive(Deserialize)]
+#[derive(Deserialize, Serialize, Debug, Clone, PartialEq)]
 pub enum Step {
     Call {
         line: u64,
@@ -223,7 +223,7 @@ pub enum Step {
 
 // ---- Declarations ----
 
-#[derive(Deserialize, Default)]
+#[derive(Deserialize, Default, Serialize, Debug, Clone, PartialEq)]
 #[serde(default)]
 pub struct TypeDecl {
     pub full: String,
@@ -239,7 +239,7 @@ pub struct TypeDecl {
     pub constructor: Option<String>,
 }
 
-#[derive(Deserialize, Default)]
+#[derive(Deserialize, Default, Serialize, Debug, Clone, PartialEq)]
 #[serde(default)]
 pub struct FieldDecl {
     /// Its position in the file's `types`.
@@ -251,7 +251,7 @@ pub struct FieldDecl {
     pub r#type: Option<Type>,
 }
 
-#[derive(Deserialize, Default)]
+#[derive(Deserialize, Default, Serialize, Debug, Clone, PartialEq)]
 #[serde(default)]
 pub struct Param {
     pub name: Option<String>,
@@ -259,7 +259,7 @@ pub struct Param {
 }
 
 /// Whose a method or a base class is.
-#[derive(Deserialize)]
+#[derive(Deserialize, Serialize, Debug, Clone, PartialEq)]
 #[serde(rename_all = "lowercase")]
 pub enum Owner {
     /// Its position in the file's `types`.
@@ -268,7 +268,7 @@ pub enum Owner {
     Type(Type),
 }
 
-#[derive(Deserialize, Default)]
+#[derive(Deserialize, Default, Serialize, Debug, Clone, PartialEq)]
 #[serde(default)]
 pub struct FuncDecl {
     pub name: String,
@@ -295,7 +295,7 @@ pub struct FuncDecl {
 }
 
 /// `owner` inherits from or implements `type`.
-#[derive(Deserialize)]
+#[derive(Deserialize, Serialize, Debug, Clone, PartialEq)]
 pub struct Heritage {
     pub owner: Owner,
     pub r#type: Type,
