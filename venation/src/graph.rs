@@ -51,6 +51,8 @@ pub struct Item {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub returns: Option<Type>,
     pub at: Vec<Place>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub doc: Option<String>,
 }
 
 #[derive(Serialize, Debug)]

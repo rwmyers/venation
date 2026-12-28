@@ -570,6 +570,7 @@ impl<'a> Linker<'a> {
                 namespace: filled(&decl.namespace),
                 visibility: decl.visibility.as_deref().and_then(filled),
                 at: vec![place(class.file, decl.line, decl.end, "definition")],
+                doc: decl.doc.as_deref().and_then(filled),
                 ..graph::Item::default()
             });
             for field in &class.fields {
@@ -582,6 +583,7 @@ impl<'a> Linker<'a> {
                     visibility: Some(decl.visibility.clone()),
                     r#type: decl.r#type.as_ref().map(|kind| self.type_item(kind, Some(i), field.file)),
                     at: vec![place(field.file, decl.line, decl.end, "definition")],
+                    doc: decl.doc.as_deref().and_then(filled),
                     ..graph::Item::default()
                 });
             }
@@ -615,6 +617,9 @@ impl<'a> Linker<'a> {
                 None => graph::Type { text: "?".into(), item: None },
             },
         });
+        // A comment in a C++ header counts before one in the .cpp
+        let (declared, defined): (Vec<_>, Vec<_>) = every().partition(|decl| decl.role == "declaration");
+        let doc = declared.into_iter().chain(defined).find_map(|decl| decl.doc.as_deref().and_then(filled));
         graph::Item {
             id: function.id.clone(),
             kind: if is_method { "method" } else { "function" },
@@ -628,6 +633,7 @@ impl<'a> Linker<'a> {
             params: Some(params.collect()),
             returns: every().find_map(|decl| decl.returns.as_ref()).map(type_item),
             at: function.places.iter().map(|p| place(p.file, p.decl.line, p.decl.end, &p.decl.role)).collect(),
+            doc,
             ..graph::Item::default()
         }
     }

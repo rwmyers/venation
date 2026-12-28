@@ -268,7 +268,7 @@ fn item(value: &Value) -> Shape<Item<'_>> {
         if kind == "function" && item.contains_key("declared_in") {
             return wrong("a function has no `declared_in`. In a class, it's a method");
         }
-        for key in ["name", "namespace", "form"] {
+        for key in ["name", "namespace", "form", "doc"] {
             optional(item, key, text)?;
         }
         required(item, "name", text)?;

@@ -17,6 +17,7 @@ reading=(
   'field type skipped@types.push(optional(item, "type", type_of)?.flatten());@optional(item, "type", type_of)?;'
   'parameter types skipped@optional(item, "params", |v| list(v, param))?.unwrap_or_default();@{ optional(item, "params", |v| list(v, param))?; vec![] };'
   'same target twice allowed@Some(twice) => wrong(format!("{twice} is there twice")),@Some(_) => Ok(ids),'
+  'an empty comment allowed@"namespace", "form", "doc"]@"namespace", "form"]'
   'end not checked@optional(place, "end", line)?;@'
   'path out of the folder allowed@|| path.split('"'/'"').any(|part| part == "..")@'
 )

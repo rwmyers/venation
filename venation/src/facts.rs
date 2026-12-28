@@ -235,6 +235,8 @@ pub struct TypeDecl {
     pub visibility: Option<String>,
     /// The name of its constructor method, if the language has them.
     pub constructor: Option<String>,
+    /// Its documentation comment, without the comment marks.
+    pub doc: Option<String>,
 }
 
 #[derive(Deserialize, Default, Serialize, Debug, Clone, PartialEq)]
@@ -247,6 +249,8 @@ pub struct FieldDecl {
     pub end: u64,
     pub visibility: String,
     pub r#type: Option<Type>,
+    /// Its documentation comment, without the comment marks.
+    pub doc: Option<String>,
 }
 
 #[derive(Deserialize, Default, Serialize, Debug, Clone, PartialEq)]
@@ -290,6 +294,8 @@ pub struct FuncDecl {
     /// Matches a declaration with its definition. Left out, it's the types of the parameters.
     pub signature: Option<Vec<String>>,
     pub body: Option<Vec<Step>>,
+    /// Its documentation comment, without the comment marks.
+    pub doc: Option<String>,
 }
 
 /// `owner` inherits from or implements `type`.

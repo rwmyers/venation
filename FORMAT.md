@@ -50,6 +50,7 @@ An item is a `class`, `field`, `method` or `function`. A struct, enum or trait i
 | `returns` | Methods and functions, optional | A type |
 | `virtual` | Methods | Another method may run instead |
 | `abstract`, `static` | Methods, optional. `abstract` on functions too | |
+| `doc` | All, optional | Its documentation comment as plain text. The comment marks and shared indentation are left out, but tags such as `@param` stay. If a function has one at its declaration and one at its definition, it's the declaration's |
 
 A type is its `text` as the code has it, plus `item` if it leads to one class in the project.
 

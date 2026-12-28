@@ -10,13 +10,13 @@
   "items": [
     {"id": "rust:tool::Args [src/extra.rs]", "kind": "class", "name": "Args", "form": "struct", "at": [{"file": "src/extra.rs", "line": 1, "end": 3, "role": "definition"}]},
     {"id": "rust:tool::Args [src/main.rs]", "kind": "class", "name": "Args", "form": "struct", "at": [{"file": "src/main.rs", "line": 1, "end": 4, "role": "definition"}]},
-    {"id": "rust:tool::Args [src/main.rs]::input", "kind": "field", "name": "input", "declared_in": "rust:tool::Args [src/main.rs]", "visibility": "private", "type": {"text": "Box<dyn Reader>", "item": "rust:tool::Reader"}, "at": [{"file": "src/main.rs", "line": 2, "role": "definition"}]},
-    {"id": "rust:tool::File", "kind": "class", "name": "File", "form": "struct", "at": [{"file": "src/main.rs", "line": 12, "end": 14, "role": "definition"}]},
+    {"id": "rust:tool::Args [src/main.rs]::input", "kind": "field", "name": "input", "declared_in": "rust:tool::Args [src/main.rs]", "visibility": "private", "type": {"text": "Box<dyn Reader>", "item": "rust:tool::Reader"}, "at": [{"file": "src/main.rs", "line": 2, "role": "definition"}], "doc": "What to read"},
+    {"id": "rust:tool::File", "kind": "class", "name": "File", "form": "struct", "at": [{"file": "src/main.rs", "line": 12, "end": 14, "role": "definition"}], "doc": "A file.\n\nIt closes itself."},
     {"id": "rust:tool::File::Mode", "kind": "class", "name": "Mode", "form": "enum", "declared_in": "rust:tool::File", "at": [{"file": "src/main.rs", "line": 13, "role": "definition"}]},
     {"id": "rust:tool::File::Reader::read(&self)", "kind": "method", "name": "read", "declared_in": "rust:tool::File", "visibility": "public", "virtual": true, "params": [{"name": "self", "type": {"text": "&self"}}], "at": [{"file": "src/main.rs", "line": 16, "end": 18, "role": "definition"}]},
     {"id": "rust:tool::Reader", "kind": "class", "name": "Reader", "form": "trait", "visibility": "public", "at": [{"file": "src/main.rs", "line": 6, "end": 8, "role": "definition"}]},
     {"id": "rust:tool::Reader::read(&self)", "kind": "method", "name": "read", "declared_in": "rust:tool::Reader", "visibility": "public", "virtual": true, "abstract": true, "params": [{"name": "self", "type": {"text": "&self"}}], "at": [{"file": "src/main.rs", "line": 7, "role": "declaration"}]},
-    {"id": "rust:tool::main()", "kind": "function", "name": "main", "namespace": "tool", "params": [], "at": [{"file": "src/main.rs", "line": 20, "end": 40, "role": "definition"}]},
+    {"id": "rust:tool::main()", "kind": "function", "name": "main", "namespace": "tool", "params": [], "at": [{"file": "src/main.rs", "line": 20, "end": 40, "role": "definition"}], "doc": "Starts `run`"},
     {"id": "rust:tool::run(Args, T)", "kind": "function", "name": "run", "namespace": "tool", "params": [{"name": "args", "type": {"text": "Args"}}, {"type": {"text": "T"}}], "returns": {"text": "Args", "item": "rust:tool::Args [src/main.rs]"}, "at": [{"file": "src/main.rs", "line": 42, "end": 44, "role": "definition"}]}
   ],
   "links": [

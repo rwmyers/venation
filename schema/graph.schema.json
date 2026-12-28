@@ -72,7 +72,8 @@
         "returns": { "$ref": "#/$defs/type" },
         "virtual": { "type": "boolean" },
         "abstract": { "type": "boolean" },
-        "static": { "type": "boolean" }
+        "static": { "type": "boolean" },
+        "doc": { "$ref": "#/$defs/text" }
       },
       "allOf": [
         {
