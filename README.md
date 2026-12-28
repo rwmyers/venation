@@ -23,6 +23,14 @@ cargo run --release --manifest-path venation/Cargo.toml -- link facts.json > gra
 
 The first line runs canopy's scanners and saves what they found. The second links it, and gives the same graph as canopy's Python.
 
+## Compare two graphs
+
+```bash
+cargo run --release --manifest-path venation/Cargo.toml -- diff old.json new.json
+```
+
+It prints both as one graph, with what changed marked. [DIFF.md](DIFF.md) describes it. This part is tested, not proven. `canopy diff` draws it.
+
 ## Read the model
 
 The proofs show that code follows the model, so the model is the part to read. In `lean/Venation/`:
@@ -38,9 +46,10 @@ You can skip `Proofs/`. Lean checks it.
 ## Layout
 
 - `FORMAT.md` describes the graph file, `schema/` has its JSON Schema, and `schema/examples/` has good and broken graphs.
+- `DIFF.md` describes the comparison of two graphs.
 - `lean/` is the model. It uses only Lean itself, not Mathlib.
 - `core/` is the Rust that's proven. It has no dependencies and sees only numbers and lists.
-- `venation/` links facts, reads and writes graph files, and has the command.
+- `venation/` links facts, reads, writes and compares graph files, and has the command.
 - `wasm/` makes the saved-view rules into WebAssembly for a web page.
 - `verify/` has `Rust.lean`, which Aeneas makes from `core/`, and the proofs about it.
 - `VERIFY.md` says how each part is checked.
@@ -66,6 +75,7 @@ tools/compare-check.py  # compares the command with the schema and the model on 
 tools/compare-lookup.sh # compares name lookup with the model on made-up programs
 tools/build-wasm.sh OUT # builds the saved-view rules as WebAssembly
 tools/test-compare.sh   # breaks copies of venation/ and checks that the comparisons notice
+tools/test-diff.py      # breaks copies of the code behind `venation diff` and checks that its tests notice
 ```
 
 The two `.py` scripts need uv. `tools/check-projects.sh` downloads InfiniTime, ripgrep and pip.

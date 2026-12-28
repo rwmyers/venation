@@ -47,6 +47,7 @@ The other functions are private, and each has a theorem named after it that ends
 | `link.rs`, `link/body.rs` | Joins the facts, asks `core/` about each call and link, and builds the bodies | Compared with canopy's Python, below |
 | `graph.rs` | Writes `graph.json` in the layout Python uses | Compared with canopy's Python, below |
 | `views.rs` | Turns the names in a question about a saved view into numbers, and the answer back | Tested here, and by canopy's browser tests |
+| `diff.rs`, `diff/` | Compares two graphs | Tested on answers written by hand. Both graphs also come back out of the merged one, after 600 random edits too. `tools/test-diff.py` plants mistakes. Class renames are suggested by the proven rule |
 | `main.rs` | The command and its exit codes | Tested, `link` on two small samples |
 
 `wasm/` passes text between JavaScript and `views.rs`. It has the only unsafe code, and canopy's web tests cover it.

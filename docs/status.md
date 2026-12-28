@@ -11,6 +11,8 @@
 
 After the milestones, items got an optional `doc` with their documentation comment (tag `v0.2.0`). Only canopy's Rust version reads comments, by Russell's choice, so the comparisons with Python leave them out. On pip they agree with Python's `ast`, and on seven of ripgrep's crates with rustdoc.
 
+Then came `venation diff`, for `canopy diff` (tag `v0.3.0`). It compares two graphs, and `DIFF.md` describes its answer. It's tested, not proven: it adds no Lean rules and leaves the model as it is.
+
 All eight milestones are done. What's left is Russell's decision to remove canopy's Python code. Before that, the comparisons that need Python have to be replaced or dropped, here and in canopy: `tools/check-projects.sh`, `save-facts.py` and `record-canopy.py`, canopy's `compare-*` scripts, and its tests, which are written in Python.
 
 Known gap, left on purpose: two classes that each claim to be declared inside the other pass the check.
