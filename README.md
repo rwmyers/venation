@@ -4,7 +4,7 @@ A graph of a codebase: its classes, functions and fields, and what calls or uses
 
 The rules that matter are proven in Lean. [docs/spec.md](docs/spec.md) is the full plan, copied from the [Claude Doc](https://claude.ai/artifact/HB3sdW5yvZQzmXb4BhZmsZ) on Dec 27, 2026, with later decisions added. Its three open questions were settled that day as it suggests: the name is venation, the three rules are proven first, and work stops after milestone 2 so the Lean model can be read.
 
-It can check a graph file, and make one from the facts canopy's scanners find. Canopy names a tag of this repo, such as `v0.1.0`, so a change here reaches it only when it names a newer one. Canopy's web UI uses the rules for saved views. [docs/status.md](docs/status.md) says where things stand.
+It can check a graph file, and make one from the facts canopy's scanners find. Canopy names a tag of this repo, such as `v0.2.0`, so a change here reaches it only when it names a newer one. Canopy's web UI uses the rules for saved views. [docs/status.md](docs/status.md) says where things stand.
 
 ## Check a graph
 
