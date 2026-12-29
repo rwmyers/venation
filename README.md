@@ -1,10 +1,35 @@
 # venation
 
-A graph of a codebase: its classes, functions and fields, and what calls or uses what. Scanners send venation facts. It links them, checks the result and writes `graph.json`. It knows nothing about any one language, parsing or drawing. [Canopy](../canopy) is the first program to use it.
+A graph of a codebase: its classes, functions and fields, and what calls or uses what. A scanner reports the facts it finds in the source. Venation links them, checks the result and writes one JSON file, `graph.json`. It can also compare two graphs.
 
-The rules that matter are proven in Lean. [docs/spec.md](docs/spec.md) is the full plan, copied from the [Claude Doc](https://claude.ai/artifact/HB3sdW5yvZQzmXb4BhZmsZ) on Dec 27, 2026, with later decisions added. Its three open questions were settled that day as it suggests: the name is venation, the three rules are proven first, and work stops after milestone 2 so the Lean model can be read.
+It knows nothing about any one language, and it doesn't parse or draw. [Canopy](https://github.com/rwmyers/canopy) does that: it scans C++, Rust and Python, and draws class and sequence diagrams from the graph.
 
-It can check a graph file, and make one from the facts canopy's scanners find. Canopy names a tag of this repo, such as `v0.3.0`, so a change here reaches it only when it names a newer one. Canopy's web UI uses the rules for saved views. [docs/status.md](docs/status.md) says where things stand.
+What sets it apart is that its main rules are proven. A model in [Lean](https://lean-lang.org) says what they are, and Lean has checked that the Rust in `core/` follows it.
+
+It's a prototype. The format can still change.
+
+## What's proven, and what's only tested
+
+| | |
+| --- | --- |
+| **Proven** | Whether a graph is valid. Which targets a call or link gets, and whether that's certain or a guess. Saved views: which places survive a change, what counts as new or gone, and which classes were likely renamed. None of these crash or run forever |
+| **Compared with the model on random input** | How a name leads to a class or method |
+| **Tested** | Reading and writing files, joining the facts, comparing two graphs, and the command |
+
+The proofs show that the Rust follows the model, not that the model is what you want. You also have to trust Lean, and the tools that translate the Rust for it, Charon and Aeneas. [VERIFY.md](VERIFY.md) goes through every part.
+
+## Build it
+
+It needs only Rust:
+
+```bash
+git clone https://github.com/rwmyers/venation
+cd venation/venation
+cargo test
+cargo build --release     # makes target/release/venation
+```
+
+The commands below run from the top folder of the repo.
 
 ## Check a graph
 
@@ -12,16 +37,16 @@ It can check a graph file, and make one from the facts canopy's scanners find. C
 cargo run --release --manifest-path venation/Cargo.toml -- check graph.json
 ```
 
-It prints `ok`, or the first rule that's broken and where. `FORMAT.md` lists the rules. It exits with 0 if all files are ok, 1 if one breaks a rule, and 2 if one can't be read.
+It prints `ok`, or the first rule that's broken and where. `FORMAT.md` lists the rules. To try it on a graph from this repo, use `schema/examples/good/heater.json`. It exits with 0 if all files are ok, 1 if one breaks a rule, and 2 if one can't be read.
 
 ## Make a graph from facts
 
 ```bash
-~/src/canopy/.venv/bin/python tools/save-facts.py ~/some/code facts.json
+../canopy/.venv/bin/python tools/save-facts.py ~/some/code facts.json
 cargo run --release --manifest-path venation/Cargo.toml -- link facts.json > graph.json
 ```
 
-The first line runs canopy's scanners and saves what they found. The second links it, and gives the same graph as canopy's Python.
+The first line runs canopy's Python scanners, with canopy set up next to this folder, and saves what they found. The second links it, and gives the same graph as canopy's Python.
 
 ## Compare two graphs
 
@@ -55,36 +80,47 @@ You can skip `Proofs/`. Lean checks it.
 - `VERIFY.md` says how each part is checked.
 - `tools/` fetches the proof tools, and has the checks below.
 
-## Run it
+## Check the proofs
 
-Rust is enough to use the code:
-
-```bash
-cd venation && cargo test
-```
-
-To check the proofs, you also need Linux on x86-64, rustup, curl, git and 13 GB. Everything goes into `.tools/` in this folder. Delete that folder to remove it.
+You need Linux on x86-64, rustup, curl, git and 13 GB. Everything goes into `.tools/` in this folder. Delete that folder to remove it.
 
 ```bash
-tools/setup.sh        # once
+tools/setup.sh          # once
 ./prove                 # translates core/ and checks every proof
 tools/test-prove.sh     # breaks copies of core/ and checks that ./prove notices
-tools/check-examples.py # tries the schema and the model on the examples
-tools/check-projects.sh # links the pinned projects, compares with ../canopy and checks each graph
-tools/compare-check.py  # compares the command with the schema and the model on altered graphs
-tools/compare-lookup.sh # compares name lookup with the model on made-up programs
-tools/build-wasm.sh OUT # builds the saved-view rules as WebAssembly
-tools/test-compare.sh   # breaks copies of venation/ and checks that the comparisons notice
-tools/test-diff.py      # breaks copies of the code behind `venation diff` and checks that its tests notice
 ```
 
-The two `.py` scripts need uv. `tools/check-projects.sh` downloads InfiniTime, ripgrep and pip.
+These check the rest. The first four need the proof tools too:
+
+```bash
+tools/check-examples.py # tries the schema and the model on the examples
+tools/compare-check.py  # compares the command with the schema and the model on altered graphs
+tools/compare-lookup.sh # compares name lookup with the model on made-up programs
+tools/test-compare.sh   # breaks copies of venation/ and checks that the comparisons notice
+tools/test-diff.py      # breaks copies of the code behind `venation diff` and checks that its tests notice
+tools/check-projects.sh # links nine project versions, and compares with canopy's Python
+```
+
+`check-examples.py` and `compare-check.py` need [uv](https://docs.astral.sh/uv/). `check-projects.sh` needs canopy next to this folder, downloads InfiniTime, ripgrep and pip, and also uses three sample projects that aren't published, so it can't run in full from a fresh clone.
 
 To compare the model with what canopy's Python decides on some code:
 
 ```bash
-~/src/canopy/.venv/bin/python tools/record-canopy.py ~/some/code asked.json
+../canopy/.venv/bin/python tools/record-canopy.py ~/some/code asked.json
 lean/.lake/build/bin/replay asked.json
 ```
 
-`tools/versions.sh` pins Aeneas, Charon and Rust, and `verify/lake-manifest.json` pins Mathlib.
+`tools/build-wasm.sh OUT` builds the saved-view rules as WebAssembly, for canopy's web page. `tools/versions.sh` pins Aeneas, Charon and Rust, and `verify/lake-manifest.json` pins Mathlib.
+
+## Known limits
+
+- The graph is only as good as the facts. Venation sees no source code, and marks what it can't settle as guessed or unknown.
+- Two classes that each claim to be declared inside the other pass the check.
+- Comparing two graphs is tested, not proven, apart from the rule that suggests renamed classes.
+- Items can have a documentation comment, but only canopy's Rust version fills it in.
+
+[docs/spec.md](docs/spec.md) is the original plan with later decisions, and [docs/status.md](docs/status.md) says what was done and checked along the way.
+
+## License
+
+[MIT](LICENSE)

@@ -19,4 +19,4 @@ Known gap, left on purpose: two classes that each claim to be declared inside th
 
 Not checked so far: the parts of name lookup that the model leaves out, which are `hides`, `element`, `mentions` and field lookup, are only checked through whole graphs. Which members of a renamed class belong together is still decided in canopy's TypeScript, and only tested.
 
-Still in force: nothing gets pushed, ask before any system-wide install, and canopy's Python code stays until Russell says so. Each milestone ends with a report of what passed, what didn't and what wasn't checked.
+The repo has been on GitHub since Dec 29, 2026. Still in force: ask before each push and any system-wide install, and canopy's Python code stays until Russell says so. Each milestone ends with a report of what passed, what didn't and what wasn't checked.

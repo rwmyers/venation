@@ -3,6 +3,7 @@ name = "venation"
 version = "0.3.0"
 edition = "2021"
 description = "A graph of a codebase: what's in it, and how it connects"
+license = "MIT"
 publish = false
 
 [dependencies]
